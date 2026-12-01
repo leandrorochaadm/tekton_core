@@ -33,6 +33,20 @@ import 'package:tekton_core/tekton_core.dart';
 | `UnitSpec` | Preset da grandeza: amarra unidade base, casas decimais, prefixo e sufixo |
 | `UnitInputFormatter` | Máscara pt_BR baseada na menor unidade da grandeza |
 
+## Tema
+
+```dart
+MaterialApp(
+  theme: AppTheme.light,
+  darkTheme: AppTheme.dark,
+  themeMode: ThemeMode.system,
+);
+```
+
+Outra paleta: `AppTheme.lightOf(palette)` e `AppTheme.darkOf(palette)`, com um
+`TektonPalette` seu. A cor de sucesso vem de `context.status.success`. Os tokens
+ficam em `AppRadius.all`, `AppInsets.button`, `AppSpacing` e `AppSizes`.
+
 ## `AppTextField`
 
 ```dart

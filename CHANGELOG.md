@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0
+
+Tema "Financeiro sóbrio" (claro e escuro) e kit de design. Flutter mínimo: 3.41.
+
+- `TektonPalette` / `TektonColors` — paleta como dado; `TektonPalette.financialSober`.
+- `AppStatusColors` — cor de sucesso como `ThemeExtension`; `context.status`.
+- `AppTheme` — `light`, `dark`, `lightOf(palette)` e `darkOf(palette)`.
+- Kit de tokens e movimento: `AppSpacing`, `AppRadius`, `AppInsets`, `AppSizes`,
+  `AppMotion` e `ThemeContext`.
+- Widgets de fonte grande, `StaggeredEntrance`, `HeroScope`,
+  `keepTogether` e `formatPrice`.
+- Fonte Manrope embutida (4 pesos) e dependência `flutter_animate`.
+
 ## 0.4.0
 
 Compatível com a 0.3.0: o parâmetro novo é opcional e o default repete o
