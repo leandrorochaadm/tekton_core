@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0
+
+Compatível com a 0.5.0: só acrescenta.
+
+- `AppPasswordField` — campo de senha com olho (mostrar/esconder), `autofillHints`
+  (padrão `password`; use `newPassword` no cadastro), sem correção automática, sem
+  sugestões e sem maiúscula. Rótulo padrão "Senha"; `toggleKey` põe uma chave no olho para os testes.
+  Trazido do login do Meu Tempo.
+- `resetAutofillForm()` — fecha o contexto de preenchimento automático sem salvar.
+  O `AppPasswordField` já chama a cada clique no olho; a tela chama quando o envio
+  falha (no web, evita o campo de senha travado com a senha antiga).
+
 ## 0.5.0
 
 Tema "Financeiro sóbrio" (claro e escuro) e kit de design. Flutter mínimo: 3.41.

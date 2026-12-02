@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tekton_core/tekton_core.dart';
+
+void main() {
+  Future<void> pumpField(WidgetTester tester, Widget field) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: field)));
+  }
+
+  TextField textField(WidgetTester tester) =>
+      tester.widget<TextField>(find.byType(TextField));
+
+  Iterable<MethodCall> finishCalls(WidgetTester tester) =>
+      tester.testTextInput.log
+          .where((c) => c.method == 'TextInput.finishAutofillContext');
+
+  group('AppPasswordField', () {
+    testWidgets('should start hidden with the password setup', (tester) async {
+      await pumpField(tester, const AppPasswordField());
+
+      final field = textField(tester);
+      expect(field.obscureText, isTrue);
+      expect(field.autocorrect, isFalse);
+      expect(field.enableSuggestions, isFalse);
+      expect(field.textCapitalization, TextCapitalization.none);
+      expect(field.autofillHints, [AutofillHints.password]);
+      expect(find.text('Senha'), findsOneWidget);
+      expect(find.byTooltip('Mostrar senha'), findsOneWidget);
+    });
+
+    testWidgets('should toggle visibility and reset autofill on every eye tap',
+        (tester) async {
+      await pumpField(tester, const AppPasswordField());
+
+      await tester.tap(find.byTooltip('Mostrar senha'));
+      await tester.pump();
+
+      expect(textField(tester).obscureText, isFalse);
+      expect(find.byTooltip('Esconder senha'), findsOneWidget);
+      expect(finishCalls(tester).map((c) => c.arguments), [false]);
+
+      await tester.tap(find.byTooltip('Esconder senha'));
+      await tester.pump();
+
+      expect(textField(tester).obscureText, isTrue);
+      expect(finishCalls(tester).map((c) => c.arguments), [false, false]);
+    });
+
+    testWidgets('should use the given label, error and autofill hints',
+        (tester) async {
+      await pumpField(
+        tester,
+        const AppPasswordField(
+          labelText: 'Nova senha',
+          errorText: 'Senha muito curta',
+          autofillHints: [AutofillHints.newPassword],
+        ),
+      );
+
+      expect(find.text('Nova senha'), findsOneWidget);
+      expect(find.text('Senha muito curta'), findsOneWidget);
+      expect(textField(tester).autofillHints, [AutofillHints.newPassword]);
+    });
+
+    testWidgets('should report changes and submit', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      String? changed;
+      String? submitted;
+
+      await pumpField(
+        tester,
+        AppPasswordField(
+          controller: controller,
+          onChanged: (v) => changed = v,
+          onSubmitted: (v) => submitted = v,
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), 'secret');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+
+      expect(controller.text, 'secret');
+      expect(changed, 'secret');
+      expect(submitted, 'secret');
+    });
+
+    testWidgets('should disable the field and the eye when not enabled',
+        (tester) async {
+      await pumpField(tester, const AppPasswordField(enabled: false));
+
+      expect(textField(tester).enabled, isFalse);
+      final eye = tester.widget<IconButton>(find.byType(IconButton));
+      expect(eye.onPressed, isNull);
+    });
+
+    testWidgets('should drop its own controller when one comes from outside',
+        (tester) async {
+      final controller = TextEditingController(text: 'outside');
+      addTearDown(controller.dispose);
+
+      await pumpField(tester, const AppPasswordField());
+      await pumpField(tester, AppPasswordField(controller: controller));
+
+      expect(find.text('outside'), findsOneWidget);
+    });
+
+    testWidgets('should put the toggle key on the eye button', (tester) async {
+      const key = Key('eye');
+      await pumpField(tester, const AppPasswordField(toggleKey: key));
+
+      await tester.tap(find.byKey(key));
+      await tester.pump();
+
+      expect(textField(tester).obscureText, isFalse);
+    });
+  });
+}
