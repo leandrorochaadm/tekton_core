@@ -9,6 +9,11 @@ Telas prontas white label (autenticação e resultado). Compatível com a 0.7.0:
   confirmação.
 - Textos trocáveis em pt-BR: `AppAuthFieldErrorTexts`, `AppLoginTexts`, `AppSignUpTexts`,
   `AppForgotPasswordTexts`, `AppCheckEmailTexts`.
+- `AppAuthScaffold`: molde comum das telas de autenticação (formulário centralizado, logo que encolhe com o
+  teclado, fundo com véu, voltar opcional), público para telas próprias do app.
+
+**Tema e tokens**
+- `AppOpacity.veil`: opacidade do véu sobre a imagem de fundo.
 
 ## 0.7.0
 

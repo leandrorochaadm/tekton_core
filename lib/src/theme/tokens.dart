@@ -121,3 +121,9 @@ abstract final class AppAspectRatio {
   /// Avatar, thumbnail, grid tile.
   static const square = 1.0;
 }
+
+/// Fixed opacities shared by the widgets.
+abstract final class AppOpacity {
+  /// `scrim` veil over a background image: keeps the form readable over any photo.
+  static const veil = 0.55;
+}
