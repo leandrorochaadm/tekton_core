@@ -1,0 +1,125 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tekton_core/src/theme/app_motion.dart';
+
+void main() {
+  const motion = AppMotion();
+
+  group('AppMotion defaults', () {
+    test('should keep the legacy tokens working', () {
+      expect(motion.fast, const Duration(milliseconds: 150));
+      expect(motion.medium, const Duration(milliseconds: 250));
+      expect(motion.slow, const Duration(milliseconds: 400));
+      expect(motion.staggerInterval, const Duration(milliseconds: 40));
+      expect(motion.staggerLimit, 8);
+      expect(motion.standard, Curves.fastOutSlowIn);
+    });
+
+    test('should use the strong ease-out for enter', () {
+      expect(motion.enter, const Cubic(0.23, 1, 0.32, 1));
+      expect(motion.emphasized, motion.enter);
+    });
+
+    test('should expose the motion curves', () {
+      expect(motion.move, const Cubic(0.77, 0, 0.175, 1));
+      expect(motion.sheet, const Cubic(0.32, 0.72, 0, 1));
+      expect(motion.swap, const Cubic(0.2, 0, 0, 1));
+      expect(motion.exitCurve, Curves.easeOut);
+    });
+
+    test('should keep UI animations under 300 ms and sheets within 500 ms', () {
+      for (final d in [motion.press, motion.fast, motion.exit, motion.medium]) {
+        expect(d, lessThan(const Duration(milliseconds: 300)));
+      }
+      expect(motion.slow, lessThanOrEqualTo(const Duration(milliseconds: 500)));
+    });
+
+    test('should make exits faster than enters', () {
+      expect(motion.exit, lessThan(motion.medium));
+      expect(motion.press, lessThan(motion.fast));
+    });
+
+    test('should press to 0.96', () {
+      expect(motion.pressScale, 0.96);
+    });
+
+    test('should use springs without bounce (critically damped)', () {
+      for (final s in [motion.springSnappy, motion.springGentle]) {
+        expect(s.damping * s.damping, closeTo(4 * s.mass * s.stiffness, 1e-6));
+      }
+      expect(
+        motion.springSnappy.stiffness,
+        greaterThan(motion.springGentle.stiffness),
+      );
+    });
+  });
+
+  group('AppMotion.copyWith', () {
+    test('should keep every field when nothing is passed', () {
+      final copy = motion.copyWith();
+      expect(copy.press, motion.press);
+      expect(copy.exit, motion.exit);
+      expect(copy.enter, motion.enter);
+      expect(copy.sheet, motion.sheet);
+      expect(copy.pressScale, motion.pressScale);
+      expect(copy.springGentle, motion.springGentle);
+    });
+
+    test('should override each new field', () {
+      const spring = SpringDescription(mass: 1, stiffness: 100, damping: 20);
+      final copy = motion.copyWith(
+        press: Duration.zero,
+        exit: const Duration(milliseconds: 90),
+        emphasized: Curves.linear,
+        move: Curves.linear,
+        sheet: Curves.linear,
+        exitCurve: Curves.linear,
+        swap: Curves.linear,
+        pressScale: 0.9,
+        springSnappy: spring,
+        springGentle: spring,
+      );
+      expect(copy.press, Duration.zero);
+      expect(copy.exit, const Duration(milliseconds: 90));
+      expect(copy.emphasized, Curves.linear);
+      expect(copy.move, Curves.linear);
+      expect(copy.sheet, Curves.linear);
+      expect(copy.exitCurve, Curves.linear);
+      expect(copy.swap, Curves.linear);
+      expect(copy.pressScale, 0.9);
+      expect(copy.springSnappy, spring);
+      expect(copy.springGentle, spring);
+      expect(copy.medium, motion.medium);
+    });
+  });
+
+  test('should switch to the other theme halfway through lerp', () {
+    final other = motion.copyWith(pressScale: 0.9);
+    expect(motion.lerp(other, 0.4).pressScale, 0.96);
+    expect(motion.lerp(other, 0.6).pressScale, 0.9);
+  });
+
+  testWidgets('should drop durations to zero under reduce motion', (
+    tester,
+  ) async {
+    late Duration normal, reduced;
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) {
+          normal = motionDuration(context, motion.medium);
+          return MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Builder(
+              builder: (context) {
+                reduced = motionDuration(context, motion.medium);
+                return const SizedBox();
+              },
+            ),
+          );
+        },
+      ),
+    );
+    expect(normal, motion.medium);
+    expect(reduced, Duration.zero);
+  });
+}

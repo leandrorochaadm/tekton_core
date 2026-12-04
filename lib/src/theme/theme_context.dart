@@ -12,10 +12,10 @@ extension ThemeContext on BuildContext {
   AppMotion get motion =>
       Theme.of(this).extension<AppMotion>() ?? const AppMotion();
 
-  /// Success color; falls back to the primary color when the theme has no AppStatusColors.
+  /// Success and warning colors; fall back to primary and secondary when the theme has no AppStatusColors.
   AppStatusColors get status =>
       Theme.of(this).extension<AppStatusColors>() ??
-      AppStatusColors(success: colors.primary);
+      AppStatusColors(success: colors.primary, warning: colors.secondary);
 
   /// True when the user (or the system) asked to reduce motion.
   bool get reduceMotion => MediaQuery.disableAnimationsOf(this);

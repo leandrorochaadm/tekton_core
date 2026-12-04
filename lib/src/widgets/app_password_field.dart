@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../icons/app_icons.dart';
 import 'autofill_form_reset.dart';
 
 /// Password field with a show/hide eye button and autofill support.
@@ -133,7 +134,7 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
           key: widget.toggleKey,
           tooltip: _obscured ? 'Mostrar senha' : 'Esconder senha',
           icon: Icon(
-            _obscured ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+            _obscured ? AppIcons.eye.regular : AppIcons.eyeOff.regular,
           ),
           onPressed: widget.enabled ? _toggleVisibility : null,
         ),

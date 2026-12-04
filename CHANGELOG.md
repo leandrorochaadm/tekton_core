@@ -1,5 +1,73 @@
 # Changelog
 
+## 0.7.0
+
+Biblioteca de movimento, acabamento, efeitos, fontes, ícones e componentes. Regra de movimento: efeito em
+todo ponto que muda de estado, o resto quieto; tudo respeita "reduzir movimento".
+
+**Quebra (pequena):**
+- `AppStatusColors` pede também `warning`. Quem monta o tema pelo `AppTheme` não muda nada.
+- `AppMotion.enter` passou de `easeOutCubic` para a curva forte de saída `Cubic(0.23, 1, 0.32, 1)`: as
+  entradas ficam mais rápidas no começo.
+- White label: nada de cor fixa nos widgets, tudo vem do `ColorScheme`. `AppShadows.soft/raised` recebem
+  o `ColorScheme` (antes `Brightness`) e usam `shadow` e `onSurface`; `ImageOutline.colorFor` recebe o
+  `ColorScheme` (texto a 10%); `GrainTile.of` recebe a cor do texto; `Vignette.color` vira opcional e usa
+  `scrim`; o fundo do `AppTextField` desabilitado usa `surfaceContainerHighest` (antes cinza fixo). O peso
+  de destaque dos botões vem do `titleSmall` do tema. Novo token `AppRadius.small`.
+
+**Tema e tokens**
+- `AppMotion`: `press` (120 ms), `exit` (150 ms), curvas `emphasized`, `move`, `sheet`, `exitCurve`,
+  `swap`, `pressScale` (0,96) e as molas `springSnappy` e `springGentle`.
+- `TektonColors.warning` (opcional) e `AppStatusColors.warning`; sem cor na paleta, um âmbar que passa
+  4,5:1. `AppTone.warning` usa essa cor, não mais o `secondary`.
+- `AppRadius.nested`/`nestedMin`, tamanhos de ícone, botão, item de lista, selo, FAB e toast em `AppSizes`.
+
+**Movimento** — `PressScale`, `IconSwap`, `AnimatedCount`, `ValueSwitcher`, `ShakeOnError`,
+`SuccessCheck`, `Reveal`, `ExpandReveal`, `StateSwitcher`, `Skeleton`/`SkeletonBox`, `LivePulse`,
+`AnimatedProgressBar`.
+
+**Acabamento** — `TabularText`, `ImageOutline`, `NestedSurface`, `ExpandedHitArea`, `AppShadows`,
+`Hairline`/`HairlineDivider`.
+
+**Efeitos** — `GrainOverlay`, `MeshGradient`, `Vignette`, `SpotlightCard`.
+
+**Fontes** — 8 famílias novas embutidas (OFL, pesos 400/500/600): Host Grotesk, Figtree, Fredoka,
+Atkinson Hyperlegible Next, Literata, Besley, Bricolage Grotesque e IBM Plex Mono. `AppFontFamily`,
+`AppFontPairing` (technical, precise, warm, editorial, literary, friendly, expressive, institutional),
+`AppTypography`, `AppFontTheme`, `context.figures` e `AppTheme.lightOf/darkOf(palette, fontPairing:)`.
+
+**Ícones** — Phosphor 2.1 (MIT) embutido como fonte, sem o pacote `phosphor_flutter` (ele quebra no
+Flutter 3.44). `AppIcons` com 259 conceitos, cada um em `thin`/`light`/`regular`/`bold` e `fill`;
+`AppIconPair`, `AppIconWeight` e `AppIconView` (vazado, preenchido quando ativo). Só os glifos usados vão
+para o app.
+
+**Componentes** (ícones Phosphor por padrão)
+- Botões: `AppButton` (6 variantes, 3 tamanhos; ação assíncrona travada contra toque duplo, ✓ no sucesso,
+  tremida no erro), `AppIconButton`, `AppToggleButton`, `AppFab`, `AppSegmentedControl`.
+- Listas: `AppListTile`, `AppSwipeTile` + `AppSwipeAction` (`.delete`, `.archive`), `AppExpandableTile`,
+  `AppSelectableTile`, `AppValueTile`, `AppNavigationTile`, `AppChangeIndicator`.
+- Ícones: `AppIcon`, `AppBadgeIcon`, `AppIconTile`, `AppStateIcon`, `AppFavoriteIcon`, `AppStatusDot`.
+- Cards: `AppCard`, `AppStatCard`, `AppMediaCard`.
+- Seleção: `AppChip`, `AppFilterChip`, `AppSwitchTile`, `AppCheckbox`, `AppSearchField`.
+- Retorno: `AppEmptyState`, `AppErrorState`, `AppBanner`, `showAppToast`, `AppLoadingList`.
+- Folhas e diálogos: `showAppBottomSheet`, `AppSheetHeader`, `showAppConfirmDialog`.
+- Navegação: `AppNavigationBar` + `AppNavDestination`.
+- `AppTone` / `context.tone(...)`: neutro, info, sucesso, aviso e perigo.
+
+**Ajustes vindos dos moldes de tela**
+- `AppButton`: variante `AppButtonVariant.dangerText` (botão de texto na cor de erro, para a ação
+  destrutiva discreta, como "Apagar conta"). Quando o `label` muda, o texto antigo some e o novo aparece
+  (troca suave com `AppMotion.swap`, a largura acompanha); com "reduzir movimento", troca na hora.
+- `AppTextField`: `autofillHints` (e-mail e usuário no `AutofillGroup` do login) e `labelText` separado
+  do `hintText` (sem `labelText`, o rótulo continua sendo o `hintText`). O "x" de limpar e a seta usam
+  `AppIcons` no tamanho `AppSizes.iconLarge`, no lugar dos ícones do Material e do Cupertino.
+- `AppPasswordField`: o olho usa `AppIcons.eye`/`AppIcons.eyeOff`.
+- `AnimatedCount`: `textScaler` opcional, para o número de destaque seguir a fonte do usuário com teto.
+- `AppEmptyState` e `AppErrorState`: rolam quando falta espaço (fonte grande, tela deitada) e continuam
+  centralizados quando sobra; dentro de algo que já rola, ficam como antes.
+- Tokens: `AppSizes.formMaxWidth` (440), `logoLarge` (96), `logoSmall` (48), `avatarLarge` (80) e
+  `AppAspectRatio` (`photo` 4:3, `wide` 16:9, `square` 1:1).
+
 ## 0.6.0
 
 Compatível com a 0.5.0: só acrescenta.

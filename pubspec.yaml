@@ -1,6 +1,6 @@
 name: tekton_core
 description: "Kit base compartilhado entre projetos Flutter: widgets, formatters e utilitários."
-version: 0.6.0
+version: 0.7.0
 publish_to: 'none'
 repository: https://github.com/leandrorochaadm/tekton_core
 
@@ -31,3 +31,83 @@ flutter:
           weight: 600
         - asset: assets/fonts/Manrope-Bold.ttf
           weight: 700
+    - family: Host Grotesk
+      fonts:
+        - asset: assets/fonts/HostGrotesk/HostGrotesk-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/HostGrotesk/HostGrotesk-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/HostGrotesk/HostGrotesk-SemiBold.ttf
+          weight: 600
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree/Figtree-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Figtree/Figtree-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Figtree/Figtree-SemiBold.ttf
+          weight: 600
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka/Fredoka-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Fredoka/Fredoka-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Fredoka/Fredoka-SemiBold.ttf
+          weight: 600
+    - family: Atkinson Hyperlegible Next
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegibleNext/AtkinsonHyperlegibleNext-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/AtkinsonHyperlegibleNext/AtkinsonHyperlegibleNext-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/AtkinsonHyperlegibleNext/AtkinsonHyperlegibleNext-SemiBold.ttf
+          weight: 600
+    - family: Literata
+      fonts:
+        - asset: assets/fonts/Literata/Literata-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Literata/Literata-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Literata/Literata-SemiBold.ttf
+          weight: 600
+    - family: Besley
+      fonts:
+        - asset: assets/fonts/Besley/Besley-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Besley/Besley-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Besley/Besley-SemiBold.ttf
+          weight: 600
+    - family: Bricolage Grotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque/BricolageGrotesque-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/BricolageGrotesque/BricolageGrotesque-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/BricolageGrotesque/BricolageGrotesque-SemiBold.ttf
+          weight: 600
+    - family: IBM Plex Mono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono/IBMPlexMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexMono/IBMPlexMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexMono/IBMPlexMono-SemiBold.ttf
+          weight: 600
+    # Phosphor icons 2.1 (MIT, assets/fonts/Phosphor/LICENSE): one family per weight, used by AppIcons.
+    - family: PhosphorThin
+      fonts:
+        - asset: assets/fonts/Phosphor/Phosphor-Thin.ttf
+    - family: PhosphorLight
+      fonts:
+        - asset: assets/fonts/Phosphor/Phosphor-Light.ttf
+    - family: PhosphorRegular
+      fonts:
+        - asset: assets/fonts/Phosphor/Phosphor-Regular.ttf
+    - family: PhosphorBold
+      fonts:
+        - asset: assets/fonts/Phosphor/Phosphor-Bold.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/Phosphor/Phosphor-Fill.ttf

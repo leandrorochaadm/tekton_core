@@ -83,21 +83,61 @@ void main() {
     );
   });
 
+  test('exposes the warning color per mode', () {
+    expect(
+      AppTheme.light.extension<AppStatusColors>()!.warning,
+      const Color(0xFF9A6700),
+    );
+    expect(
+      AppTheme.dark.extension<AppStatusColors>()!.warning,
+      const Color(0xFFE0A93B),
+    );
+  });
+
+  test('falls back to the default amber when the palette has no warning', () {
+    const c = TektonColors(
+      primary: Color(0xFF112233),
+      onPrimary: Color(0xFFFFFFFF),
+      accent: Color(0xFF445566),
+      onAccent: Color(0xFF000000),
+      background: Color(0xFFABCDEF),
+      surface: Color(0xFFFFFFFF),
+      text: Color(0xFF000000),
+      textMuted: Color(0xFF777777),
+      border: Color(0xFF888888),
+      error: Color(0xFFFF0000),
+      success: Color(0xFF00FF00),
+    );
+    const palette = TektonPalette(light: c, dark: c);
+    expect(
+      AppTheme.lightOf(palette).extension<AppStatusColors>()!.warning,
+      AppStatusColors.fallbackWarningLight,
+    );
+    expect(
+      AppTheme.darkOf(palette).extension<AppStatusColors>()!.warning,
+      AppStatusColors.fallbackWarningDark,
+    );
+  });
+
   test('lerp blends the success color', () {
-    const a = AppStatusColors(success: Color(0xFF000000));
-    const b = AppStatusColors(success: Color(0xFFFFFFFF));
+    const a =
+        AppStatusColors(success: Color(0xFF000000), warning: Color(0xFF000000));
+    const b =
+        AppStatusColors(success: Color(0xFFFFFFFF), warning: Color(0xFFFFFFFF));
     expect(a.lerp(b, 0).success, a.success);
     expect(a.lerp(b, 1).success, b.success);
     expect(a.lerp(b, 0.5).success, Color.lerp(a.success, b.success, 0.5));
   });
 
   test('lerp with another extension type returns itself', () {
-    const a = AppStatusColors(success: Color(0xFF000000));
+    const a =
+        AppStatusColors(success: Color(0xFF000000), warning: Color(0xFF000000));
     expect(a.lerp(null, 0.5), same(a));
   });
 
   test('copyWith replaces only the given color', () {
-    const a = AppStatusColors(success: Color(0xFF000000));
+    const a =
+        AppStatusColors(success: Color(0xFF000000), warning: Color(0xFF000000));
     expect(a.copyWith().success, a.success);
     expect(
       a.copyWith(success: const Color(0xFF123456)).success,
@@ -137,6 +177,18 @@ void main() {
       ),
     );
     expect(status.success, primary);
+  });
+
+  test('lerp and copyWith carry the warning color', () {
+    const a =
+        AppStatusColors(success: Color(0xFF000000), warning: Color(0xFF000000));
+    const b =
+        AppStatusColors(success: Color(0xFF000000), warning: Color(0xFFFFFFFF));
+    expect(a.lerp(b, 1).warning, b.warning);
+    expect(
+      a.copyWith(warning: const Color(0xFF123456)).warning,
+      const Color(0xFF123456),
+    );
   });
 
   test('registers the motion extension', () {

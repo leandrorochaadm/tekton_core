@@ -1,9 +1,10 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../formatters/unit_input_formatter.dart';
 import '../formatters/unit_spec.dart';
+import '../icons/app_icons.dart';
+import '../theme/tokens.dart';
 
 /// Text field with a clear button, a floating label and a disabled state.
 ///
@@ -18,6 +19,7 @@ class AppTextField extends StatefulWidget {
     this.focusNode,
     this.controller,
     this.hintText,
+    this.labelText,
     this.initialValue,
     this.onTap,
     this.readOnly = false,
@@ -39,14 +41,15 @@ class AppTextField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.sentences,
     this.textInputAction = TextInputAction.done,
     this.obscureText = false,
-  }) : assert(
-         controller == null || initialValue == null,
-         'Pass initialValue only when controller is null — a controller already carries its own text.',
-       ),
-       assert(
-         !obscureText || maxLines == 1,
-         'obscureText requires maxLines: 1.',
-       );
+    this.autofillHints,
+  })  : assert(
+          controller == null || initialValue == null,
+          'Pass initialValue only when controller is null — a controller already carries its own text.',
+        ),
+        assert(
+          !obscureText || maxLines == 1,
+          'obscureText requires maxLines: 1.',
+        );
 
   /// Numeric field for any quantity, configured by [spec].
   ///
@@ -333,9 +336,15 @@ class AppTextField extends StatefulWidget {
   /// seeded with [initialValue].
   final TextEditingController? controller;
 
-  /// The field's label and placeholder. When `null`, the label comes from
-  /// [decoration] (`labelText`/`hintText`); when given, it wins over both.
+  /// The field's placeholder, and also its label when [labelText] is `null`.
+  /// When `null`, the placeholder comes from [decoration] (`hintText`); when
+  /// given, it wins over it.
   final String? hintText;
+
+  /// The floating label, when it should differ from [hintText] (label "E-mail",
+  /// placeholder "voce@exemplo.com"). When `null`, the label is [hintText] — or
+  /// the one in [decoration] when both are `null`.
+  final String? labelText;
 
   /// The text the field opens with, when [controller] is `null`. Passing both is
   /// a usage error — a controller already carries its own text.
@@ -408,6 +417,11 @@ class AppTextField extends StatefulWidget {
   /// Whether the typed text is hidden (a password field). Requires `maxLines: 1`.
   final bool obscureText;
 
+  /// What the password manager or the keyboard fills in
+  /// ([AutofillHints.email], [AutofillHints.username]). Put the field inside an
+  /// `AutofillGroup` with the password so both are filled and saved together.
+  final Iterable<String>? autofillHints;
+
   @override
   State<AppTextField> createState() => _AppTextFieldState();
 }
@@ -455,10 +469,13 @@ class _AppTextFieldState extends State<AppTextField> {
         controller.clear();
         _focusNode.requestFocus();
       },
-      child: const Icon(Icons.close, size: 24),
+      child: Icon(AppIcons.close.regular, size: AppSizes.iconLarge),
     );
 
-    const Icon iconChevronRight = Icon(CupertinoIcons.chevron_right, size: 24);
+    final Icon iconChevronRight = Icon(
+      AppIcons.chevronRight.regular,
+      size: AppSizes.iconLarge,
+    );
 
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
@@ -470,8 +487,7 @@ class _AppTextFieldState extends State<AppTextField> {
         // Neither a disabled nor an unavailable field shows the clear button —
         // the button is a bare InkWell, so the decorator does not mute it, and a
         // tap would erase a value the user cannot retype.
-        final Widget? clear =
-            widget.enabled &&
+        final Widget? clear = widget.enabled &&
                 !isDisabled &&
                 widget.showClearButton &&
                 controller.text.isNotEmpty
@@ -504,6 +520,7 @@ class _AppTextFieldState extends State<AppTextField> {
           minLines: widget.maxLines,
           inputFormatters: widget.inputFormatters,
           obscureText: widget.obscureText,
+          autofillHints: widget.autofillHints,
           textCapitalization: widget.textCapitalization,
           onTapOutside: widget.onTapOutside,
           // copyWith is `field ?? this.field`, so every null below keeps what the
@@ -512,10 +529,11 @@ class _AppTextFieldState extends State<AppTextField> {
             floatingLabelBehavior: FloatingLabelBehavior.always,
             filled: true,
             fillColor: isDisabled
-                ? (widget.disabledFillColor ?? Colors.grey.shade800)
+                ? (widget.disabledFillColor ??
+                    Theme.of(context).colorScheme.surfaceContainerHighest)
                 : null,
             hintText: widget.hintText,
-            labelText: widget.hintText,
+            labelText: widget.labelText ?? widget.hintText,
             errorText: widget.errorText,
             suffixText: widget.suffixText,
             suffixIcon: suffix,

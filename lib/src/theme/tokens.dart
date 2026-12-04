@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/painting.dart';
 
 /// 4 pt spacing scale. Widgets never use loose numbers for padding or gaps.
@@ -14,8 +16,22 @@ abstract final class AppSpacing {
 /// The single radius chosen in the visual direction, plus the pill shape for chips.
 abstract final class AppRadius {
   static const standard = 12.0;
+
+  /// Small pieces inside a surface: skeleton lines, tags.
+  static const small = 8.0;
   static const pill = 999.0;
   static const all = BorderRadius.all(Radius.circular(standard));
+
+  /// Smallest inner radius [nested] returns: below this a corner reads as a mistake, not a curve.
+  static const nestedMin = 4.0;
+
+  /// Concentric radius rule: the inner radius of a surface placed [padding] inside an [outer] one.
+  ///
+  /// `inner = outer - padding`, floored at [nestedMin]. Same radius on both layers makes the
+  /// gap look thicker at the corners. Past 24 of padding the two layers read as separate
+  /// surfaces: pick each radius on its own instead.
+  static double nested(double outer, double padding) =>
+      math.max(outer - padding, nestedMin);
 }
 
 /// Fixed paddings shared by the theme.
@@ -33,9 +49,75 @@ abstract final class AppSizes {
   static const borderThin = 1.0;
   static const borderFocus = 2.0;
 
+  /// Inner outline drawn over images so their edge holds on any background (see ImageOutline).
+  static const imageOutline = 1.0;
+
   /// Display titles stop growing past this system font scale (they are already large): no word breaks at 200%.
   static const displayMaxTextScale = 1.5;
 
   /// From this system font scale on, side-by-side content stacks and segmented controls become chips.
   static const largeTextScale = 1.5;
+
+  /// Icon sizes: 16 beside small text, 20 beside body text, 24 alone (Material default), 32 for
+  /// empty states and tiles that lead a section. One size per surface keeps the stroke weight even.
+  static const iconSmall = 16.0;
+  static const iconMedium = 20.0;
+  static const iconLarge = 24.0;
+  static const iconXLarge = 32.0;
+
+  /// Button heights. Small is 40 to sit in dense rows; its tap target is still padded to
+  /// [touchTarget]. Large is the one main action at the bottom of a screen.
+  static const buttonSmall = 40.0;
+  static const buttonMedium = 48.0;
+  static const buttonLarge = 56.0;
+
+  /// List rows: one line of text sits in 56, a dense row in 48 (never below [touchTarget]).
+  static const listTile = 56.0;
+  static const listTileDense = 48.0;
+
+  /// Leading slot of a list row (avatar, icon tile), so titles line up in one column.
+  static const listTileLeading = 40.0;
+
+  /// Count badge: smallest pill that still fits one digit at the label-small size.
+  static const badge = 16.0;
+
+  /// Badge digits stop growing past this font scale (the navigation bar caps its labels the same
+  /// way): a badge that grows with the text ends up covering the icon it counts for.
+  static const badgeMaxTextScale = 1.3;
+
+  /// Dot of a badge with no number (something new, nothing to count).
+  static const badgeDot = 8.0;
+
+  /// Status dot beside a label: large enough to read the color, small enough not to compete.
+  static const statusDot = 8.0;
+
+  /// Floating action button: the Material default, kept here so the extended FAB collapses to it.
+  static const fab = 56.0;
+
+  /// Toasts stop growing past this width on tablets and desktop: a sentence should not span a screen.
+  static const toastMaxWidth = 560.0;
+
+  /// Forms (login, sign-up, a single-column editor) stop growing past this width: short lines read faster.
+  static const formMaxWidth = 440.0;
+
+  /// Brand logo above a form with room to spare (keyboard closed).
+  static const logoLarge = 96.0;
+
+  /// Brand logo when space is short (keyboard open), so the form stays above the fold.
+  static const logoSmall = 48.0;
+
+  /// Profile photo at the top of a profile or detail screen (list rows use [listTileLeading]).
+  static const avatarLarge = 80.0;
+}
+
+/// Aspect ratios (width / height) for images, so every photo slot keeps the same shape.
+abstract final class AppAspectRatio {
+  /// Classic camera photo: product, pet, place.
+  static const photo = 4 / 3;
+
+  /// Wide banner or cover at the top of a detail screen.
+  static const wide = 16 / 9;
+
+  /// Avatar, thumbnail, grid tile.
+  static const square = 1.0;
 }

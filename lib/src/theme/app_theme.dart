@@ -1,23 +1,34 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import '../typography/app_font_family.dart';
+import '../typography/app_font_pairing.dart';
+import '../typography/app_typography.dart';
 import 'app_motion.dart';
 import 'app_status_colors.dart';
 import 'tekton_palette.dart';
 import 'tokens.dart';
 
 /// Builds the app [ThemeData] from a [TektonPalette]. `light` and `dark` are "Financeiro sóbrio".
+///
+/// Pass [AppFontPairing] as `fontPairing` to pick the app's fonts in one place; without it the theme keeps
+/// Manrope on the Material 3 default scale with tabular figures everywhere.
 abstract final class AppTheme {
-  static ThemeData lightOf(TektonPalette palette) =>
-      _build(palette.light, Brightness.light);
+  static ThemeData lightOf(
+    TektonPalette palette, {
+    AppFontPairing? fontPairing,
+  }) =>
+      _build(palette.light, Brightness.light, fontPairing);
 
-  static ThemeData darkOf(TektonPalette palette) =>
-      _build(palette.dark, Brightness.dark);
+  static ThemeData darkOf(
+    TektonPalette palette, {
+    AppFontPairing? fontPairing,
+  }) =>
+      _build(palette.dark, Brightness.dark, fontPairing);
 
   static final ThemeData light = lightOf(TektonPalette.financialSober);
   static final ThemeData dark = darkOf(TektonPalette.financialSober);
 
-  static ThemeData _build(TektonColors c, Brightness b) {
+  static ThemeData _build(TektonColors c, Brightness b, AppFontPairing? fonts) {
     final scheme =
         ColorScheme.fromSeed(seedColor: c.primary, brightness: b).copyWith(
       primary: c.primary,
@@ -38,10 +49,20 @@ abstract final class AppTheme {
     final base = ThemeData(
       colorScheme: scheme,
       brightness: b,
-      fontFamily: 'Manrope',
-      package: 'tekton_core',
+      fontFamily: fonts?.body.family ?? 'Manrope',
+      package: AppFontFamily.package,
       scaffoldBackgroundColor: c.background,
-      extensions: [const AppMotion(), AppStatusColors(success: c.success)],
+      extensions: [
+        const AppMotion(),
+        AppStatusColors(
+          success: c.success,
+          warning: c.warning ??
+              (b == Brightness.light
+                  ? AppStatusColors.fallbackWarningLight
+                  : AppStatusColors.fallbackWarningDark),
+        ),
+        if (fonts != null) AppFontTheme(pairing: fonts),
+      ],
       materialTapTargetSize: MaterialTapTargetSize.padded,
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(padding: AppInsets.button, shape: shape),
@@ -82,6 +103,16 @@ abstract final class AppTheme {
         },
       ),
     );
+    if (fonts != null) {
+      final text = AppTypography.textTheme(pairing: fonts, colors: scheme);
+      return base.copyWith(
+        textTheme: text,
+        primaryTextTheme: text.apply(
+          bodyColor: scheme.onPrimary,
+          displayColor: scheme.onPrimary,
+        ),
+      );
+    }
     return base.copyWith(
       textTheme: _tabular(base.textTheme),
       primaryTextTheme: _tabular(base.primaryTextTheme),

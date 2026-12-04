@@ -34,6 +34,81 @@ void main() {
       expect(find.text('Descrição'), findsWidgets);
     });
 
+    testWidgets('should keep the hint as label when no labelText is given', (
+      tester,
+    ) async {
+      await pumpField(tester, const AppTextField(hintText: 'Descrição'));
+
+      final decoration =
+          tester.widget<TextField>(find.byType(TextField)).decoration!;
+      expect(decoration.labelText, 'Descrição');
+      expect(decoration.hintText, 'Descrição');
+    });
+
+    testWidgets('should show a labelText apart from the hint', (tester) async {
+      await pumpField(
+        tester,
+        const AppTextField(labelText: 'E-mail', hintText: 'voce@exemplo.com'),
+      );
+
+      final decoration =
+          tester.widget<TextField>(find.byType(TextField)).decoration!;
+      expect(decoration.labelText, 'E-mail');
+      expect(decoration.hintText, 'voce@exemplo.com');
+    });
+
+    testWidgets('should pass the autofill hints to the text field', (
+      tester,
+    ) async {
+      await pumpField(
+        tester,
+        const AppTextField(
+          hintText: 'E-mail',
+          autofillHints: [AutofillHints.email],
+        ),
+      );
+
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).autofillHints,
+        [AutofillHints.email],
+      );
+    });
+
+    testWidgets('should leave autofill off by default', (tester) async {
+      await pumpField(tester, const AppTextField(hintText: 'Descrição'));
+
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).autofillHints,
+        isNull,
+      );
+    });
+
+    testWidgets('should show the chevron from AppIcons at the token size', (
+      tester,
+    ) async {
+      await pumpField(
+        tester,
+        const AppTextField(hintText: 'Categoria', showSuffixIcon: true),
+      );
+
+      final chevron = find.byIcon(AppIcons.chevronRight.regular);
+      expect(chevron, findsOneWidget);
+      expect(tester.widget<Icon>(chevron).size, AppSizes.iconLarge);
+    });
+
+    testWidgets('should show the clear icon from AppIcons at the token size', (
+      tester,
+    ) async {
+      await pumpField(
+        tester,
+        const AppTextField(hintText: 'Descrição', initialValue: 'abc'),
+      );
+
+      final clear = find.byIcon(AppIcons.close.regular);
+      expect(clear, findsOneWidget);
+      expect(tester.widget<Icon>(clear).size, AppSizes.iconLarge);
+    });
+
     testWidgets('should show clear button only when there is text', (
       tester,
     ) async {
@@ -46,12 +121,12 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.close), findsNothing);
+      expect(find.byIcon(AppIcons.close.regular), findsNothing);
 
       await tester.enterText(find.byType(TextFormField), 'abc');
       await tester.pump();
 
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byIcon(AppIcons.close.regular), findsOneWidget);
     });
 
     testWidgets('should clear the controller when clear button is tapped', (
@@ -68,7 +143,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'abc');
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byIcon(AppIcons.close.regular));
       await tester.pump();
 
       expect(controller.text, isEmpty);
@@ -89,7 +164,7 @@ void main() {
           ),
         );
 
-        expect(find.byIcon(Icons.close), findsNothing);
+        expect(find.byIcon(AppIcons.close.regular), findsNothing);
       },
     );
 
@@ -286,7 +361,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField), '1000000');
       await tester.pump();
 
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byIcon(AppIcons.close.regular), findsOneWidget);
     });
   });
 
@@ -361,13 +436,13 @@ void main() {
       (tester) async {
         await pumpField(tester, const AppTextField(hintText: 'Descrição'));
 
-        expect(find.byIcon(Icons.close), findsNothing);
+        expect(find.byIcon(AppIcons.close.regular), findsNothing);
 
         await tester.enterText(find.byType(TextFormField), 'abc');
         await tester.pump();
 
         expect(find.text('abc'), findsOneWidget);
-        expect(find.byIcon(Icons.close), findsOneWidget);
+        expect(find.byIcon(AppIcons.close.regular), findsOneWidget);
       },
     );
 
@@ -388,7 +463,7 @@ void main() {
       await tester.pump();
 
       expect(swapped.text, 'abc');
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byIcon(AppIcons.close.regular), findsOneWidget);
     });
 
     test('should reject initialValue together with a controller', () {
@@ -426,7 +501,7 @@ void main() {
       );
 
       expect(find.text('abc'), findsOneWidget);
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byIcon(AppIcons.close.regular), findsOneWidget);
     });
 
     testWidgets('should not dispose a controller that came from outside', (
@@ -545,9 +620,9 @@ void main() {
       await tester.pump();
 
       expect(find.byIcon(Icons.search), findsOneWidget);
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byIcon(AppIcons.close.regular), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byIcon(AppIcons.close.regular));
       await tester.pump();
 
       expect(controller.text, '');
@@ -597,7 +672,7 @@ void main() {
         await tester.pump();
 
         expect(find.byIcon(Icons.info_outline), findsOneWidget);
-        expect(find.byIcon(Icons.close), findsNothing);
+        expect(find.byIcon(AppIcons.close.regular), findsNothing);
       },
     );
 
@@ -725,7 +800,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.close), findsNothing);
+      expect(find.byIcon(AppIcons.close.regular), findsNothing);
     });
   });
 
@@ -745,7 +820,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.close), findsNothing);
+      expect(find.byIcon(AppIcons.close.regular), findsNothing);
     });
   });
 
@@ -837,7 +912,7 @@ void main() {
   group('AppTextField factories', () {
     final Map<String, AppTextField Function()> factories =
         <String, AppTextField Function()>{
-          'unit': () => AppTextField.unit(
+      'unit': () => AppTextField.unit(
             spec: UnitSpec.weight,
             initialValue: '1.000,000',
             decoration: const InputDecoration(helperText: 'Peso líquido'),
@@ -847,7 +922,7 @@ void main() {
             textCapitalization: TextCapitalization.none,
             textInputAction: TextInputAction.next,
           ),
-          'currency': () => AppTextField.currency(
+      'currency': () => AppTextField.currency(
             initialValue: '1.000,000',
             decoration: const InputDecoration(helperText: 'Peso líquido'),
             enabled: false,
@@ -856,7 +931,7 @@ void main() {
             textCapitalization: TextCapitalization.none,
             textInputAction: TextInputAction.next,
           ),
-          'weight': () => AppTextField.weight(
+      'weight': () => AppTextField.weight(
             initialValue: '1.000,000',
             decoration: const InputDecoration(helperText: 'Peso líquido'),
             enabled: false,
@@ -865,7 +940,7 @@ void main() {
             textCapitalization: TextCapitalization.none,
             textInputAction: TextInputAction.next,
           ),
-          'length': () => AppTextField.length(
+      'length': () => AppTextField.length(
             initialValue: '1.000,000',
             decoration: const InputDecoration(helperText: 'Peso líquido'),
             enabled: false,
@@ -874,7 +949,7 @@ void main() {
             textCapitalization: TextCapitalization.none,
             textInputAction: TextInputAction.next,
           ),
-          'volume': () => AppTextField.volume(
+      'volume': () => AppTextField.volume(
             initialValue: '1.000,000',
             decoration: const InputDecoration(helperText: 'Peso líquido'),
             enabled: false,
@@ -883,7 +958,7 @@ void main() {
             textCapitalization: TextCapitalization.none,
             textInputAction: TextInputAction.next,
           ),
-        };
+    };
 
     for (final MapEntry<String, AppTextField Function()> entry
         in factories.entries) {
@@ -900,7 +975,7 @@ void main() {
           expect(find.text('1.000,000'), findsOneWidget);
           expect(find.text('Peso líquido'), findsOneWidget);
           expect(field.enabled, isFalse);
-          expect(find.byIcon(Icons.close), findsNothing);
+          expect(find.byIcon(AppIcons.close.regular), findsNothing);
           expect(field.autofocus, isTrue);
           expect(field.textCapitalization, TextCapitalization.none);
           expect(field.textInputAction, TextInputAction.next);

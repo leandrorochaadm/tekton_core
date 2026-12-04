@@ -47,6 +47,25 @@ void main() {
       expect(finishCalls(tester).map((c) => c.arguments), [false, false]);
     });
 
+    testWidgets('should swap the eye icon from AppIcons on every tap',
+        (tester) async {
+      await pumpField(tester, const AppPasswordField());
+
+      expect(find.byIcon(AppIcons.eye.regular), findsOneWidget);
+      expect(find.byIcon(AppIcons.eyeOff.regular), findsNothing);
+
+      await tester.tap(find.byTooltip('Mostrar senha'));
+      await tester.pump();
+
+      expect(find.byIcon(AppIcons.eyeOff.regular), findsOneWidget);
+      expect(find.byIcon(AppIcons.eye.regular), findsNothing);
+
+      await tester.tap(find.byTooltip('Esconder senha'));
+      await tester.pump();
+
+      expect(find.byIcon(AppIcons.eye.regular), findsOneWidget);
+    });
+
     testWidgets('should use the given label, error and autofill hints',
         (tester) async {
       await pumpField(

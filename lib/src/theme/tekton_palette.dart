@@ -14,6 +14,7 @@ final class TektonColors {
     required this.border,
     required this.error,
     required this.success,
+    this.warning,
   });
 
   final Color primary;
@@ -27,6 +28,10 @@ final class TektonColors {
   final Color border;
   final Color error;
   final Color success;
+
+  /// Amber-like "attention" color (due soon, low balance). Optional so older palettes keep
+  /// compiling; when null the theme uses a neutral amber that passes 4.5:1 on its surface.
+  final Color? warning;
 }
 
 /// A full palette: one set of colors for each mode.
@@ -50,6 +55,7 @@ final class TektonPalette {
       border: Color(0xFF779485),
       error: Color(0xFFD02A1E),
       success: Color(0xFF247B48),
+      warning: Color(0xFF9A6700),
     ),
     dark: TektonColors(
       primary: Color(0xFF2EA065),
@@ -63,6 +69,7 @@ final class TektonPalette {
       border: Color(0xFF5D7769),
       error: Color(0xFFF1594E),
       success: Color(0xFF2EA05E),
+      warning: Color(0xFFE0A93B),
     ),
   );
 }
