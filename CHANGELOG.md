@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0
+
+Telas prontas white label (autenticação e resultado). Compatível com a 0.7.0: só acrescenta.
+
+**Telas prontas — autenticação**
+- `AppAuthFieldError` e `AppAuthValidators`: conferência de nome, e-mail, senha nova com tamanho mínimo e
+  confirmação.
+- Textos trocáveis em pt-BR: `AppAuthFieldErrorTexts`, `AppLoginTexts`, `AppSignUpTexts`,
+  `AppForgotPasswordTexts`, `AppCheckEmailTexts`.
+
 ## 0.7.0
 
 Biblioteca de movimento, acabamento, efeitos, fontes, ícones e componentes. Regra de movimento: efeito em
