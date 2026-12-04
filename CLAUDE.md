@@ -64,12 +64,45 @@ Documentação de projeto voltada a quem desenvolve — `README.md`, `CHANGELOG.
 ## Estrutura
 
 - `lib/tekton_core.dart` — barrel; **único** ponto de `export` do package.
+- `lib/src/theme/` — tema, paleta (`TektonPalette`), tokens (`tokens.dart`), `AppMotion` e `theme_context`.
+- `lib/src/typography/` — famílias e pares de fontes embutidas.
+- `lib/src/icons/` — `AppIcons` (Phosphor embutido como fonte).
+- `lib/src/components/` — componentes prontos (botões, listas, cards, seleção, retorno, folhas, navegação).
+- `lib/src/motion/` — widgets de movimento (`PressScale`, `Reveal`, `ShakeOnError`…).
+- `lib/src/craft/` — acabamento (sombras, linha fina, números tabulares…).
+- `lib/src/effects/` — efeitos de fundo e textura.
 - `lib/src/formatters/` — formatters de entrada (`TextInputFormatter`) e presets.
-- `lib/src/widgets/` — widgets reutilizáveis.
+- `lib/src/widgets/` — widgets de base (campos de texto e senha, fonte grande, entrada escalonada).
+- `lib/src/screens/` — telas prontas (autenticação, resultado), só visual: dados entram, ações saem por callback.
 - `test/` — espelha a estrutura de `lib/src/`.
 
 Dentro de `lib/src/`, os imports são **relativos**. Só o barrel é importado pelos
 apps consumidores.
+
+## Telas e widgets — skill `flutter-ui-design` (obrigatório)
+
+- **Sempre** usar a skill `flutter-ui-design` ao criar ou alterar qualquer widget, componente ou tela pronta do
+  pacote, mesmo sem pedido: modo criar (novo), redesenhar (alterado) ou auditar (revisão).
+- O pacote já tem tema aprovado: a skill começa no Passo 3 (movimento), sem perguntar direção nem gerar prévia; token
+  novo vai para `lib/src/theme/tokens.dart`.
+- O `scaffold.py kit` não roda aqui; os modelos da skill (`templates/kit/`, `templates/screens/`) servem de
+  base e são adaptados para `lib/src/`, com imports relativos.
+
+## White label — nada fixo (obrigatório)
+
+Os widgets e as telas do pacote são usados em projetos white label (a mesma base com marcas diferentes). Por isso,
+**nunca** cor, fonte ou tamanho hard coded:
+
+- **Cor** só do tema: `context.colors` (papéis do `ColorScheme`), `context.status`, `context.tone(...)`. Nunca
+  `Colors.*` (exceto `transparent`), `Color(0x...)`, hex ou referência direta a uma paleta
+  (`TektonPalette.financialSober`) dentro de widget ou tela.
+- **Fonte** só do tema: `context.text` (`textTheme`), `AppTypography`, `context.figures`. Nunca `fontSize`,
+  `fontFamily` ou `fontWeight` com valor fixo; para destacar, usar o peso de outro estilo do tema.
+- **Tamanho, espaço, raio, opacidade e duração** só pelos tokens (`AppSpacing`, `AppRadius`, `AppSizes`,
+  `AppInsets`, `AppMotion`). Faltou um token: criar em `lib/src/theme/tokens.dart` antes de usar.
+- **Logo, imagem e ilustração** entram por parâmetro (`Widget?`); o pacote não guarda asset de marca.
+- **Textos de tela** em pt-BR com padrão trocável pelo app.
+- Toda tela pronta tem teste desenhando com duas paletas diferentes e conferindo que a cor vem do tema.
 
 ## Qualidade
 
