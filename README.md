@@ -32,6 +32,13 @@ import 'package:tekton_core/tekton_core.dart';
 | `AppTextField.volume` | Campo de volume — digita mililitros, exibe `1.000,000 L` |
 | `UnitSpec` | Preset da grandeza: amarra unidade base, casas decimais, prefixo e sufixo |
 | `UnitInputFormatter` | Máscara pt_BR baseada na menor unidade da grandeza |
+| `AppAuthScaffold` | Molde das telas de autenticação, para montar telas próprias com o mesmo visual |
+| `AppLoginScreen` | Tela de login pronta: e-mail, senha, esqueci a senha e criar conta |
+| `AppSignUpScreen` | Tela de cadastro pronta, com campos extras do app (`AppSignUpField`) e dados em `AppSignUpData` |
+| `AppForgotPasswordScreen` | Tela de recuperar senha: confere o e-mail e pede o envio |
+| `AppCheckEmailScreen` | Tela "Confira seu e-mail", com reenvio e tempo de espera |
+| `AppResultScreen` | Tela cheia de resultado: sucesso, erro, aviso ou informação |
+| `AppOpacity` | Opacidades fixas, como o véu sobre a imagem de fundo |
 
 ## Tema
 
@@ -192,6 +199,60 @@ Atenção às outras duas quebras: `AppTextField.currency` passa a exibir `R$` p
 padrão (passe `symbol: ''` para voltar ao comportamento antigo) e o `maxDigits`
 da moeda caiu de `12` para `9` (teto `R$ 9.999.999,99`).
 
+## Telas prontas
+
+As telas são só visuais e white label: cor, fonte e tamanho vêm do tema; logo, fundo e textos entram por parâmetro
+(`AppLoginTexts`, `AppSignUpTexts`, `AppForgotPasswordTexts`, `AppCheckEmailTexts`). O callback de envio devolve
+`null` quando deu certo (o app navega) ou a mensagem de erro que a tela mostra. Rotas e backend ficam no app.
+
+### Login
+
+```dart
+AppLoginScreen(
+  logo: Image.asset('assets/images/logo.png'), // asset do app, não do pacote
+  onSignIn: (email, password) async {
+    final signedIn = await auth.signIn(email, password);
+    if (!signedIn) return 'E-mail ou senha incorretos.';
+    openHome();
+    return null;
+  },
+  onForgotPassword: openForgotPassword,
+  onSignUp: openSignUp,
+)
+```
+
+### Cadastro com CPF e regra de senha
+
+```dart
+enum ProfileField { cpf }
+
+AppSignUpScreen<ProfileField>(
+  extraFields: [
+    AppSignUpField(
+      key: ProfileField.cpf,
+      label: 'CPF',
+      keyboardType: TextInputType.number,
+      validator: (value) => isValidCpf(value) ? null : 'CPF inválido.',
+    ),
+  ],
+  passwordValidator: (password) => password.contains(RegExp(r'\d')) ? null : 'Use pelo menos um número.',
+  onSignUp: (data) async {
+    final created = await auth.signUp(
+      name: data.name,
+      email: data.email,
+      password: data.password,
+      cpf: data.extra[ProfileField.cpf]!,
+    );
+    if (!created) return 'Não foi possível criar a conta. Tente de novo.';
+    openHome();
+    return null;
+  },
+)
+```
+
+Para uma tela de autenticação própria (ex.: código de verificação), use o `AppAuthScaffold`. Para avisar sucesso,
+erro, aviso ou informação em tela cheia, use a `AppResultScreen`.
+
 ## Desenvolvimento
 
 Versão do Flutter fixada em `.fvmrc` (3.41.9).
@@ -200,7 +261,7 @@ Versão do Flutter fixada em `.fvmrc` (3.41.9).
 fvm flutter pub get
 fvm flutter analyze
 fvm flutter test
-fvm flutter test --coverage   # cobertura mínima: 80% (hoje em 100%)
+fvm flutter test --coverage   # cobertura mínima: 80% (hoje em 97%)
 ```
 
 Cobertura é requisito do package: **mínimo de 80% de linhas**. Leia o resultado

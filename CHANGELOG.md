@@ -24,6 +24,7 @@ Telas prontas white label (autenticação e resultado). Compatível com a 0.7.0:
 - `AppCheckEmailScreen`: tela "Confira seu e-mail" pronta (envelope ou ilustração do app, botão de reenviar com
   espera em contagem regressiva, aviso de reenviado, botões opcionais de abrir o e-mail e de reenviar). Texto em
   pt-BR.
+- README com a seção "Telas prontas".
 
 **Telas prontas — resultado**
 - `AppResultScreen`: tela cheia de resultado (sucesso, erro, aviso ou informação) com check animado e vibração
