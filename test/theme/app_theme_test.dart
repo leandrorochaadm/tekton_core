@@ -1,3 +1,6 @@
+// Flutter 3.44 moved CupertinoPageTransitionsBuilder out of material.dart; before 3.44 this import is unused.
+// ignore: unused_import, undefined_shown_name
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';

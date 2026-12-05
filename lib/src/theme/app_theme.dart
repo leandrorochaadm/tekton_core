@@ -1,3 +1,7 @@
+// Flutter 3.44 moved CupertinoPageTransitionsBuilder out of material.dart; before 3.44 material.dart
+// still exports it and this import is unused. Keep it so the package builds on both.
+// ignore: unused_import, undefined_shown_name
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import '../typography/app_font_family.dart';
