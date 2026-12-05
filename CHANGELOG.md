@@ -21,6 +21,9 @@ Telas prontas white label (autenticação e resultado). Compatível com a 0.7.0:
 - `AppForgotPasswordScreen` e `AppSendResetCallback`: tela de recuperar senha pronta (confere o e-mail, botão
   travado durante o envio, erro com tremida; com sucesso chama `onSent` para o app abrir a tela de confirmação).
   Texto em pt-BR.
+- `AppCheckEmailScreen`: tela "Confira seu e-mail" pronta (envelope ou ilustração do app, botão de reenviar com
+  espera em contagem regressiva, aviso de reenviado, botões opcionais de abrir o e-mail e de reenviar). Texto em
+  pt-BR.
 
 **Tema e tokens**
 - `AppOpacity.veil`: opacidade do véu sobre a imagem de fundo.
