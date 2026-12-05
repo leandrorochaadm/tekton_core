@@ -11,6 +11,9 @@ Telas prontas white label (autenticação e resultado). Compatível com a 0.7.0:
   `AppForgotPasswordTexts`, `AppCheckEmailTexts`.
 - `AppAuthScaffold`: molde comum das telas de autenticação (formulário centralizado, logo que encolhe com o
   teclado, fundo com véu, voltar opcional), público para telas próprias do app.
+- `AppLoginScreen` e `AppSignInCallback`: tela de login pronta (e-mail, senha, esqueci a senha, criar conta e
+  espaço para login social em `extraActions`), com conferência dos campos, botão travado durante o envio e erro
+  com tremida. Texto em pt-BR.
 
 **Tema e tokens**
 - `AppOpacity.veil`: opacidade do véu sobre a imagem de fundo.
