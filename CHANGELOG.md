@@ -14,6 +14,10 @@ Telas prontas white label (autenticação e resultado). Compatível com a 0.7.0:
 - `AppLoginScreen` e `AppSignInCallback`: tela de login pronta (e-mail, senha, esqueci a senha, criar conta e
   espaço para login social em `extraActions`), com conferência dos campos, botão travado durante o envio e erro
   com tremida. Texto em pt-BR.
+- `AppSignUpScreen`, `AppSignUpData`, `AppSignUpCallback` e `AppSignUpField`: tela de cadastro pronta (nome,
+  e-mail, campos extras do app como CPF, senha com mínimo e regra própria opcional, confirmação e termos
+  opcionais), com conferência ao sair de cada campo, botão travado durante o envio e erro com tremida. Texto em
+  pt-BR.
 
 **Tema e tokens**
 - `AppOpacity.veil`: opacidade do véu sobre a imagem de fundo.
