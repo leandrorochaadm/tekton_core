@@ -10,25 +10,11 @@ import '../motion/skeleton.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
+import 'feedback_type.dart';
 import 'icons.dart';
 import 'tone.dart';
 
-/// Kind of a message to the user: sets the icon and the color of banners and toasts.
-enum AppFeedbackType { info, success, warning, error }
-
-AppTone _toneOf(AppFeedbackType type) => switch (type) {
-      AppFeedbackType.info => AppTone.info,
-      AppFeedbackType.success => AppTone.success,
-      AppFeedbackType.warning => AppTone.warning,
-      AppFeedbackType.error => AppTone.danger,
-    };
-
-IconData _iconOf(AppFeedbackType type) => switch (type) {
-      AppFeedbackType.info => AppIcons.info.regular,
-      AppFeedbackType.success => AppIcons.success.regular,
-      AppFeedbackType.warning => AppIcons.warning.regular,
-      AppFeedbackType.error => AppIcons.error.regular,
-    };
+export 'feedback_type.dart' show AppFeedbackType;
 
 /// What a screen shows when there is nothing yet: an icon (or [illustration]), a title that says
 /// what is missing, an optional [message] and the one action that fixes it.
@@ -199,7 +185,7 @@ class _AppBannerState extends State<AppBanner> {
 
   @override
   Widget build(BuildContext context) {
-    final tone = context.tone(_toneOf(widget.type));
+    final tone = context.tone(feedbackToneOf(widget.type));
     final text = context.text;
     final title = widget.title;
     final actionLabel = widget.actionLabel;
@@ -224,7 +210,7 @@ class _AppBannerState extends State<AppBanner> {
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.s4),
               child: Icon(
-                _iconOf(widget.type),
+                feedbackIconOf(widget.type),
                 color: tone.accent,
                 size: AppSizes.iconMedium,
               ),
@@ -439,7 +425,7 @@ class _ToastViewState extends State<_ToastView>
             spacing: AppSpacing.s12,
             children: [
               Icon(
-                _iconOf(widget.type),
+                feedbackIconOf(widget.type),
                 color: colors.onInverseSurface,
                 size: AppSizes.iconMedium,
               ),

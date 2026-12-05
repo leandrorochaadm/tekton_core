@@ -6,3 +6,4 @@ export 'auth/app_sign_up_field.dart';
 export 'auth/app_sign_up_screen.dart';
 export 'auth/auth_texts.dart';
 export 'auth/auth_validators.dart';
+export 'result/app_result_screen.dart';

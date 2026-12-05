@@ -25,6 +25,11 @@ Telas prontas white label (autenticação e resultado). Compatível com a 0.7.0:
   espera em contagem regressiva, aviso de reenviado, botões opcionais de abrir o e-mail e de reenviar). Texto em
   pt-BR.
 
+**Telas prontas — resultado**
+- `AppResultScreen`: tela cheia de resultado (sucesso, erro, aviso ou informação) com check animado e vibração
+  leve no sucesso, ícone na cor do tipo, ilustração e detalhes do app, ação principal com botão travado durante o
+  envio, ação secundária e fechar opcionais.
+
 **Tema e tokens**
 - `AppOpacity.veil`: opacidade do véu sobre a imagem de fundo.
 
