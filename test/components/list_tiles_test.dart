@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
@@ -225,6 +226,20 @@ void main() {
   });
 
   group('AppSelectableTile', () {
+    testWidgets('should vibrate once per tap', (tester) async {
+      final haptics = recordHaptics(tester);
+      await pumpComponent(
+        tester,
+        AppSelectableTile(
+          title: 'Alimentação',
+          selected: false,
+          onChanged: (_) {},
+        ),
+      );
+      await tester.tap(find.text('Alimentação'));
+      expect(haptics, ['HapticFeedbackType.selectionClick']);
+    });
+
     testWidgets('should toggle a checkbox row and expose checked', (
       tester,
     ) async {
@@ -324,4 +339,20 @@ void main() {
       expect(chevronSize(), AppSizes.iconLarge);
     });
   });
+}
+
+List<Object?> recordHaptics(WidgetTester tester) {
+  final calls = <Object?>[];
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    SystemChannels.platform,
+    (call) async {
+      if (call.method == 'HapticFeedback.vibrate') calls.add(call.arguments);
+      return null;
+    },
+  );
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+  return calls;
 }

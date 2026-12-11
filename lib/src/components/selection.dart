@@ -110,6 +110,8 @@ class AppSwitchTile extends StatelessWidget {
         title: title,
         subtitle: subtitle,
         leading: leading,
+        // The selection tick in change() is this row's only haptic.
+        haptic: false,
         onTap: onChanged == null ? null : () => change(!value),
         trailing: Switch.adaptive(
           value: value,

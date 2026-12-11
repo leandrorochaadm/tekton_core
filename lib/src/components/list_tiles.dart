@@ -36,6 +36,7 @@ class AppListTile extends StatelessWidget {
     this.onTap,
     this.selected = false,
     this.dense = false,
+    this.haptic = true,
   });
 
   final String title;
@@ -47,6 +48,10 @@ class AppListTile extends StatelessWidget {
   final VoidCallback? onTap;
   final bool selected;
   final bool dense;
+
+  /// Light haptic tick of the press on tap. Turn it off when [onTap] gives its own haptic, so one
+  /// tap vibrates once (selection rows tick with [HapticFeedback.selectionClick]).
+  final bool haptic;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +129,11 @@ class AppListTile extends StatelessWidget {
       selected: selected ? true : null,
       child: onTap == null
           ? body
-          : PressScale(scale: _subtleScale(context), child: body),
+          : PressScale(
+              scale: _subtleScale(context),
+              haptic: haptic,
+              child: body,
+            ),
     );
   }
 }
@@ -515,6 +524,8 @@ class AppSelectableTile extends StatelessWidget {
           subtitle: subtitle,
           leading: leading,
           dense: dense,
+          // The selection tick below is this row's only haptic.
+          haptic: false,
           onTap: onChanged == null
               ? null
               : () {

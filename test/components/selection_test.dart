@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
@@ -108,6 +109,20 @@ void main() {
       );
       handle.dispose();
     });
+
+    for (final target in ['row', 'switch']) {
+      testWidgets('should vibrate once per tap on the $target', (tester) async {
+        final haptics = recordHaptics(tester);
+        await pumpComponent(
+          tester,
+          AppSwitchTile(title: 'Avisos', value: false, onChanged: (_) {}),
+        );
+        await tester.tap(
+          target == 'row' ? find.text('Avisos') : find.byType(Switch),
+        );
+        expect(haptics, ['HapticFeedbackType.selectionClick']);
+      });
+    }
   });
 
   group('AppCheckbox', () {
@@ -159,4 +174,20 @@ void main() {
       expect(values, ['ar']);
     });
   });
+}
+
+List<Object?> recordHaptics(WidgetTester tester) {
+  final calls = <Object?>[];
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    SystemChannels.platform,
+    (call) async {
+      if (call.method == 'HapticFeedback.vibrate') calls.add(call.arguments);
+      return null;
+    },
+  );
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+  return calls;
 }
