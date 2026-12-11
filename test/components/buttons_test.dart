@@ -408,6 +408,46 @@ void main() {
       expect(narrow, AppSizes.fab);
       expect(find.bySemanticsLabel('Nova despesa'), findsOneWidget);
     });
+
+    double fabScale(WidgetTester tester) => tester
+        .widget<Transform>(
+          find
+              .descendant(
+                of: find.byType(AppFab),
+                matching: find.byType(Transform),
+              )
+              .first,
+        )
+        .transform
+        .entry(0, 0);
+
+    Widget fab() => AppFab(icon: Icons.add, label: 'Nova', onPressed: () {});
+
+    testWidgets('should grow into place when it first appears', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        const SizedBox.shrink(),
+        floatingActionButton: fab(),
+      );
+      expect(fabScale(tester), lessThan(1));
+
+      await tester.pumpAndSettle();
+      expect(fabScale(tester), 1);
+    });
+
+    testWidgets('should show in place at once under reduce motion', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        const SizedBox.shrink(),
+        floatingActionButton: fab(),
+        reduceMotion: true,
+      );
+      expect(fabScale(tester), 1);
+    });
   });
 
   group('AppSegmentedControl', () {

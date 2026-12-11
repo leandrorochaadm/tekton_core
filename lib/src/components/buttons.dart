@@ -569,6 +569,9 @@ class AppToggleButton extends StatelessWidget {
 /// [AppFab.extended] shows the icon and the [label]; set [isExtended] to false while the list
 /// scrolls down and it collapses to the round icon (width animates, label fades). The label is
 /// always the screen reader name, also when collapsed.
+///
+/// When it first appears, the button grows from [_entranceScale] with a spring
+/// ([AppMotion.pressRelease]); under reduce motion it shows in place at once.
 class AppFab extends StatelessWidget {
   /// Round icon button; [label] is its tooltip and screen reader name.
   const AppFab({
@@ -601,8 +604,23 @@ class AppFab extends StatelessWidget {
   final Object? heroTag;
   final bool _extended;
 
+  /// Scale the entrance starts from: a small grow, not a pop from nothing.
+  static const double _entranceScale = 0.95;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(
+          begin: context.reduceMotion ? 1 : _entranceScale,
+          end: 1,
+        ),
+        duration: context.duration((m) => m.medium),
+        curve: context.motion.pressRelease,
+        builder: (context, scale, child) =>
+            Transform.scale(scale: scale, child: child),
+        child: _button(context),
+      );
+
+  Widget _button(BuildContext context) {
     if (!_extended) {
       return FloatingActionButton(
         onPressed: onPressed,

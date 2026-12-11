@@ -11,6 +11,8 @@ Máximo de efeitos: o toque fica mais vivo e as seções podem entrar ao rolar. 
   `Curves.easeOutBack`).
 - `Reveal(id: ...)`: a entrada toca uma vez por visita à tela, mesmo numa lista que recria a seção ao rolar
   de volta. Sem `id`, nada muda. Pode envolver cada seção da tela, não só o momento principal.
+- `AppFab` (redondo e `extended`) entra com mola ao aparecer: cresce de 95% até o tamanho normal
+  (`AppMotion.medium`, curva `pressRelease`). Com "reduzir movimento", aparece pronto.
 
 ## 0.8.0
 
