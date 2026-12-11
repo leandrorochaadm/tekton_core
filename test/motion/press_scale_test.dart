@@ -64,7 +64,7 @@ void main() {
     expect(taps, 0);
   });
 
-  testWidgets('should call haptics only when asked', (tester) async {
+  List<String> recordPlatformCalls(WidgetTester tester) {
     final calls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -77,12 +77,69 @@ void main() {
       () => tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, null),
     );
+    return calls;
+  }
+
+  testWidgets('should vibrate on tap by default', (tester) async {
+    final calls = recordPlatformCalls(tester);
     await pumpMotion(
       tester,
-      PressScale(onTap: () {}, haptic: true, child: const Text('Salvar')),
+      PressScale(onTap: () {}, child: const Text('Salvar')),
     );
     await tester.tap(find.text('Salvar'));
-    expect(calls, contains('HapticFeedback.vibrate'));
+    expect(calls.where((c) => c == 'HapticFeedback.vibrate'), hasLength(1));
+  });
+
+  testWidgets('should vibrate when the child owns the tap', (tester) async {
+    final calls = recordPlatformCalls(tester);
+    var taps = 0;
+    await pumpMotion(
+      tester,
+      PressScale(
+        child: TextButton(onPressed: () => taps++, child: const Text('Salvar')),
+      ),
+    );
+    await tester.tap(find.text('Salvar'));
+    expect(taps, 1);
+    expect(calls.where((c) => c == 'HapticFeedback.vibrate'), hasLength(1));
+  });
+
+  testWidgets('should not vibrate on a drag that starts on it', (tester) async {
+    final calls = recordPlatformCalls(tester);
+    await pumpMotion(tester, const PressScale(child: Text('Salvar')));
+    await tester.drag(find.text('Salvar'), const Offset(0, 80));
+    expect(calls, isNot(contains('HapticFeedback.vibrate')));
+  });
+
+  testWidgets('should not vibrate when haptic is off', (tester) async {
+    final calls = recordPlatformCalls(tester);
+    await pumpMotion(
+      tester,
+      PressScale(onTap: () {}, haptic: false, child: const Text('Salvar')),
+    );
+    await tester.tap(find.text('Salvar'));
+    expect(calls, isNot(contains('HapticFeedback.vibrate')));
+  });
+
+  testWidgets('should spring back past full size on release', (tester) async {
+    await pumpMotion(tester, box(onTap: () {}));
+    final gesture =
+        await tester.startGesture(tester.getCenter(find.text('Salvar')));
+    await tester.pumpAndSettle();
+    await gesture.up();
+    await tester.pump();
+    var peak = 0.0;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      final scaleFinder = find.descendant(
+        of: find.byType(PressScale),
+        matching: find.byType(ScaleTransition),
+      );
+      final t = tester.widget<ScaleTransition>(scaleFinder).scale.value;
+      if (t > peak) peak = t;
+    }
+    expect(peak, greaterThan(1.0));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('should scale instantly under reduce motion', (tester) async {

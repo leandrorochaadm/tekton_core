@@ -1,5 +1,17 @@
 # Changelog
 
+## Próxima versão (não publicada)
+
+Máximo de efeitos: o toque fica mais vivo e as seções podem entrar ao rolar. Muda o comportamento padrão.
+
+**Movimento**
+- `PressScale` vibra de leve a cada toque por padrão (`haptic: true`), também quando o filho cuida do toque
+  (`AppButton`, `AppListTile`); arrastar ou rolar a partir dele não vibra. Para desligar: `haptic: false`.
+- `PressScale` volta com mola: passa um pouco do tamanho normal e assenta (`AppMotion.pressRelease`, padrão
+  `Curves.easeOutBack`).
+- `Reveal(id: ...)`: a entrada toca uma vez por visita à tela, mesmo numa lista que recria a seção ao rolar
+  de volta. Sem `id`, nada muda. Pode envolver cada seção da tela, não só o momento principal.
+
 ## 0.8.0
 
 Telas prontas white label (autenticação e resultado). Compatível com a 0.7.0: só acrescenta.

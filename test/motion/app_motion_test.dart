@@ -43,6 +43,10 @@ void main() {
       expect(motion.pressScale, 0.96);
     });
 
+    test('should spring back past 1.0 after a press', () {
+      expect(motion.pressRelease.transform(0.7), greaterThan(1));
+    });
+
     test('should use springs without bounce (critically damped)', () {
       for (final s in [motion.springSnappy, motion.springGentle]) {
         expect(s.damping * s.damping, closeTo(4 * s.mass * s.stiffness, 1e-6));
@@ -62,6 +66,7 @@ void main() {
       expect(copy.enter, motion.enter);
       expect(copy.sheet, motion.sheet);
       expect(copy.pressScale, motion.pressScale);
+      expect(copy.pressRelease, motion.pressRelease);
       expect(copy.springGentle, motion.springGentle);
     });
 
@@ -76,6 +81,7 @@ void main() {
         exitCurve: Curves.linear,
         swap: Curves.linear,
         pressScale: 0.9,
+        pressRelease: Curves.linear,
         springSnappy: spring,
         springGentle: spring,
       );
@@ -87,6 +93,7 @@ void main() {
       expect(copy.exitCurve, Curves.linear);
       expect(copy.swap, Curves.linear);
       expect(copy.pressScale, 0.9);
+      expect(copy.pressRelease, Curves.linear);
       expect(copy.springSnappy, spring);
       expect(copy.springGentle, spring);
       expect(copy.medium, motion.medium);

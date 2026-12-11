@@ -55,6 +55,30 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
+  testWidgets('should not replay an id when the section comes back', (
+    tester,
+  ) async {
+    await pumpMotion(tester, const Reveal(id: 'total', child: Text('Total')));
+    await tester.pumpAndSettle();
+
+    // Scrolled out (removed) and back in (a new State): shows in place.
+    await pumpMotion(tester, const SizedBox());
+    await pumpMotion(tester, const Reveal(id: 'total', child: Text('Total')));
+    expect(opacity(tester), 1);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('should replay without an id when the section comes back', (
+    tester,
+  ) async {
+    await pumpMotion(tester, const Reveal(child: Text('Total')));
+    await tester.pumpAndSettle();
+    await pumpMotion(tester, const SizedBox());
+    await pumpMotion(tester, const Reveal(child: Text('Total')));
+    expect(opacity(tester), 0);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('should show the child in place under reduce motion', (
     tester,
   ) async {

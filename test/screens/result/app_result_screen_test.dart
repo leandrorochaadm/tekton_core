@@ -67,13 +67,15 @@ void main() {
     await tester.pumpAndSettle();
     await pumpScreen(tester, screen());
     await tester.pumpAndSettle();
+    expect(impacts, hasLength(1));
     await tester.tap(find.byType(AppButton));
     await tester.pumpAndSettle();
 
     expect(find.byType(SuccessCheck), findsOneWidget);
     expect(find.text(title), findsOneWidget);
     expect(find.text('Continuar'), findsOneWidget);
-    expect(impacts, hasLength(1));
+    // The success haptic played once; the second one is the button's own press tick.
+    expect(impacts, hasLength(2));
   });
 
   testWidgets('should not vibrate when type is not success', (tester) async {

@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 /// Motion tokens: a few durations, a few curves and two springs for the whole app.
 ///
-/// Rules the tokens encode (distilled from current UI-craft guidance):
-/// - motion only where state changes (press, value change, success, error, enter/exit, loading);
+/// Rules the tokens encode:
+/// - maximum effects: everything that can animate does (press, value change, success, error, every
+///   section entering, loading), as long as it stays fluid and never holds the tap;
 /// - strong ease-out for things that enter, exits faster and softer than enters;
-/// - UI animations stay under 300 ms; only sheets and modals go up to ~500 ms;
-/// - nothing scales from 0, and press feedback is a tiny scale-down ([pressScale]);
-/// - every animation drops to zero under "reduce motion" (see `context.duration`).
+/// - press feedback scales down a little and springs back with a small overshoot ([pressRelease]);
+/// - nothing scales from 0;
+/// - the only exception: every animation drops to zero under "reduce motion" (see `context.duration`).
 @immutable
 class AppMotion extends ThemeExtension<AppMotion> {
   const AppMotion({
@@ -26,6 +27,7 @@ class AppMotion extends ThemeExtension<AppMotion> {
     this.exitCurve = Curves.easeOut,
     this.swap = swapCurve,
     this.pressScale = 0.96,
+    this.pressRelease = Curves.easeOutBack,
     this.springSnappy = snappySpring,
     this.springGentle = gentleSpring,
   });
@@ -95,6 +97,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
   /// Scale applied while a pressable is held down. Subtle on purpose: 0.96, never below 0.9.
   final double pressScale;
 
+  /// Curve for the way back after a press: a small overshoot past 1.0, so the tap feels springy.
+  final Curve pressRelease;
+
   /// Spring with no bounce for small, fast interactions (toggles, drag snap-back).
   final SpringDescription springSnappy;
 
@@ -118,6 +123,7 @@ class AppMotion extends ThemeExtension<AppMotion> {
     Curve? exitCurve,
     Curve? swap,
     double? pressScale,
+    Curve? pressRelease,
     SpringDescription? springSnappy,
     SpringDescription? springGentle,
   }) =>
@@ -137,6 +143,7 @@ class AppMotion extends ThemeExtension<AppMotion> {
         exitCurve: exitCurve ?? this.exitCurve,
         swap: swap ?? this.swap,
         pressScale: pressScale ?? this.pressScale,
+        pressRelease: pressRelease ?? this.pressRelease,
         springSnappy: springSnappy ?? this.springSnappy,
         springGentle: springGentle ?? this.springGentle,
       );
