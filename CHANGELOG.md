@@ -1,6 +1,6 @@
 # Changelog
 
-## Próxima versão (não publicada)
+## 0.9.0
 
 Máximo de efeitos: o toque fica mais vivo e as seções podem entrar ao rolar. Muda o comportamento padrão.
 
@@ -13,6 +13,21 @@ Máximo de efeitos: o toque fica mais vivo e as seções podem entrar ao rolar. 
   de volta. Sem `id`, nada muda. Pode envolver cada seção da tela, não só o momento principal.
 - `AppFab` (redondo e `extended`) entra com mola ao aparecer: cresce de 95% até o tamanho normal
   (`AppMotion.medium`, curva `pressRelease`). Com "reduzir movimento", aparece pronto.
+
+**Movimento e efeitos novos**
+- `CelebrationBurst({play, onDone, particlesKey})`: confete de conquista com 4 rajadas ao longo de
+  `AppMotion.celebration`; nada desenhado com "reduzir movimento".
+- `AppMotion.celebration` (3 s), `AppMotion.ambient` (2400 ms) e `AppMotion.ambientCycles` (3), com
+  `copyWith`/`lerp`.
+- `AppSizes.illustration` (112).
+- `AppLivingIllustration({icon, tone, size, semanticLabel})`: ilustração que respira por `ambientCycles` ciclos e
+  para; parada com "reduzir movimento".
+- `AppErrorState(illustration:)`.
+- `appFadeThroughTransition(context, animation, secondaryAnimation, child)`: transição de aba com fade e escala,
+  na assinatura do `transitionsBuilder` do go_router; devolve `child` com "reduzir movimento".
+
+**Navegação**
+- `AppNavDestination(key:)`, aplicada à aba desenhada pelo `AppNavigationBar`.
 
 ## 0.8.0
 
