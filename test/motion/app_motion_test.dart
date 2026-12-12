@@ -58,6 +58,25 @@ void main() {
     });
   });
 
+  group('AppMotion.celebration', () {
+    test('should default to 3 s', () {
+      expect(motion.celebration, const Duration(seconds: 3));
+    });
+
+    test('should change only that field with copyWith', () {
+      final copy = motion.copyWith(celebration: const Duration(seconds: 1));
+      expect(copy.celebration, const Duration(seconds: 1));
+      expect(copy.slow, motion.slow);
+      expect(motion.copyWith().celebration, const Duration(seconds: 3));
+    });
+
+    test('should follow the same lerp rule as the other durations', () {
+      final other = motion.copyWith(celebration: const Duration(seconds: 1));
+      expect(motion.lerp(other, 0).celebration, const Duration(seconds: 3));
+      expect(motion.lerp(other, 1).celebration, const Duration(seconds: 1));
+    });
+  });
+
   group('AppMotion.copyWith', () {
     test('should keep every field when nothing is passed', () {
       final copy = motion.copyWith();

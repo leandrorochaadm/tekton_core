@@ -17,6 +17,7 @@ class AppMotion extends ThemeExtension<AppMotion> {
     this.exit = const Duration(milliseconds: 150),
     this.medium = const Duration(milliseconds: 250),
     this.slow = const Duration(milliseconds: 400),
+    this.celebration = const Duration(seconds: 3),
     this.staggerInterval = const Duration(milliseconds: 40),
     this.staggerLimit = 8,
     this.enter = emphasizedCurve,
@@ -67,6 +68,9 @@ class AppMotion extends ThemeExtension<AppMotion> {
   /// Sheets, modals and the one hero entrance of a screen (the only cases over 300 ms).
   final Duration slow;
 
+  /// Total duration of one celebration (confetti), played in several bursts.
+  final Duration celebration;
+
   /// Delay between items of a staggered list entrance.
   final Duration staggerInterval;
 
@@ -113,6 +117,7 @@ class AppMotion extends ThemeExtension<AppMotion> {
     Duration? exit,
     Duration? medium,
     Duration? slow,
+    Duration? celebration,
     Duration? staggerInterval,
     int? staggerLimit,
     Curve? enter,
@@ -133,6 +138,7 @@ class AppMotion extends ThemeExtension<AppMotion> {
         exit: exit ?? this.exit,
         medium: medium ?? this.medium,
         slow: slow ?? this.slow,
+        celebration: celebration ?? this.celebration,
         staggerInterval: staggerInterval ?? this.staggerInterval,
         staggerLimit: staggerLimit ?? this.staggerLimit,
         enter: enter ?? this.enter,
