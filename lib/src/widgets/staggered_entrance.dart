@@ -1,22 +1,33 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../theme/theme_context.dart';
 
-/// Fade + slight rise for list items, only on the first load and only for the first visible items.
-/// flutter_animate does not honor "reduce motion" by itself, so it is checked here.
-/// The decision is taken once per item: items recreated while scrolling see `enabled: false`.
+/// How far below its place an item starts, as a share of its own height: it rises, it does not fly.
+const double _riseShare = 0.08;
+
+/// Fade + slight rise for list items, in cascade, only for the first visible items of the first load.
+///
+/// Inside a [StaggerScope] (which `AppListView` and `AppGridView` already add) nothing else is needed:
+/// only the items built in the first frame that has items get the entrance, so items that scroll in
+/// later, a refresh, a filter change or a row recreated by a lazy list never replay it. Without a scope
+/// the decision is taken once per item from [enabled].
+///
+/// Built for long lists: at most [AppMotion.staggerLimit] items animate, each with its own short
+/// controller, and only opacity and translation change (`FadeTransition` + `SlideTransition`, no layout,
+/// no rebuild per frame). Under reduce motion the item is shown in place at once.
 class StaggeredEntrance extends StatefulWidget {
   const StaggeredEntrance({
     super.key,
     required this.index,
-    required this.enabled,
     required this.child,
+    this.enabled = true,
   });
 
+  /// Position in the list: sets the delay and whether it is within [AppMotion.staggerLimit].
   final int index;
 
-  /// The screen's `firstLoad` flag (true until the first list is shown).
+  /// False skips the entrance. Inside a [StaggerScope] the scope already decides; leave it true.
   final bool enabled;
   final Widget child;
 
@@ -24,29 +35,106 @@ class StaggeredEntrance extends StatefulWidget {
   State<StaggeredEntrance> createState() => _StaggeredEntranceState();
 }
 
-class _StaggeredEntranceState extends State<StaggeredEntrance> {
-  bool? _animate;
+class _StaggeredEntranceState extends State<StaggeredEntrance>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+  CurvedAnimation? _progress;
+  Animation<Offset>? _rise;
+  bool _decided = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _animate ??= widget.enabled &&
+    if (_decided) return;
+    _decided = true;
+    final motion = context.motion;
+    final scope = StaggerScope._of(context);
+    final inWindow = scope?.claim() ?? true;
+    final animate = widget.enabled &&
+        inWindow &&
         !context.reduceMotion &&
-        widget.index < context.motion.staggerLimit;
+        widget.index < motion.staggerLimit;
+    if (!animate) return;
+    final delay = motion.staggerInterval * widget.index;
+    final total = delay + motion.slow;
+    // The delay lives inside the same controller (no Timer): nothing to cancel, nothing pending.
+    final controller = AnimationController(vsync: this, duration: total);
+    final progress = CurvedAnimation(
+      parent: controller,
+      curve: Interval(
+        delay.inMicroseconds / total.inMicroseconds,
+        1,
+        curve: motion.enter,
+      ),
+    );
+    _controller = controller;
+    _progress = progress;
+    _rise = Tween(begin: const Offset(0, _riseShare), end: Offset.zero)
+        .animate(progress);
+    controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _progress?.dispose();
+    _controller?.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_animate != true) return widget.child;
-    final motion = context.motion;
-    return widget.child
-        .animate(delay: motion.staggerInterval * widget.index)
-        .fadeIn(duration: motion.slow, curve: motion.enter)
-        .slideY(
-          begin: 0.08,
-          end: 0,
-          duration: motion.slow,
-          curve: motion.enter,
-        );
+    final progress = _progress;
+    final rise = _rise;
+    if (progress == null || rise == null) return widget.child;
+    return FadeTransition(
+      opacity: progress,
+      child: SlideTransition(position: rise, child: widget.child),
+    );
   }
+}
+
+/// Remembers, for one list, that its cascade already played: only the items built in the first frame
+/// that has items enter; every item built after that frame shows in place.
+///
+/// `AppListView` and `AppGridView` add it. Use it directly around a `CustomScrollView` or a `Column`
+/// whose items are wrapped in [StaggeredEntrance]. Lives as long as the list: opening the screen again
+/// plays the cascade again.
+class StaggerScope extends StatefulWidget {
+  const StaggerScope({super.key, required this.child});
+
+  final Widget child;
+
+  static _StaggerScopeState? _of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_StaggerScopeMarker>()?.state;
+
+  @override
+  State<StaggerScope> createState() => _StaggerScopeState();
+}
+
+class _StaggerScopeState extends State<StaggerScope> {
+  /// Null until the first item asks; true during that frame; false for good afterwards.
+  bool? _open;
+
+  /// Whether an item built now belongs to the entrance. The first call opens the window and closes it
+  /// at the end of the frame.
+  bool claim() {
+    final open = _open;
+    if (open != null) return open;
+    _open = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) => _open = false);
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _StaggerScopeMarker(state: this, child: widget.child);
+}
+
+class _StaggerScopeMarker extends InheritedWidget {
+  const _StaggerScopeMarker({required this.state, required super.child});
+
+  final _StaggerScopeState state;
+
+  @override
+  bool updateShouldNotify(_StaggerScopeMarker oldWidget) => false;
 }

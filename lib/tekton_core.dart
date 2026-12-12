@@ -19,6 +19,7 @@ export 'src/theme/tekton_palette.dart';
 export 'src/theme/theme_context.dart';
 export 'src/theme/tokens.dart';
 export 'src/typography/typography.dart';
+export 'src/widgets/app_list_view.dart';
 export 'src/widgets/app_password_field.dart';
 export 'src/widgets/app_text_field.dart';
 export 'src/widgets/autofill_form_reset.dart';
