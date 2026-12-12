@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
+import '../motion/motion_test_utils.dart';
 import 'component_test_utils.dart';
 
 enum _Period { day, week, month }
@@ -328,6 +329,212 @@ void main() {
         ),
       );
       expect(size.height, greaterThanOrEqualTo(AppSizes.touchTarget));
+    });
+  });
+
+  group('press', () {
+    Finder pressOf(Type button) => find.descendant(
+          of: find.byType(button),
+          matching: find.byType(PressScale),
+        );
+
+    (double, double) squashOf(WidgetTester tester, Type button) {
+      final matrix = tester
+          .widget<Transform>(
+            find
+                .descendant(
+                  of: pressOf(button),
+                  matching: find.byType(Transform),
+                )
+                .first,
+          )
+          .transform;
+      return (matrix.entry(0, 0), matrix.entry(1, 1));
+    }
+
+    double shrinkOf(WidgetTester tester, Type button) => tester
+        .widget<AnimatedScale>(
+          find.descendant(
+            of: pressOf(button),
+            matching: find.byType(AnimatedScale),
+          ),
+        )
+        .scale;
+
+    Future<void> hold(
+      WidgetTester tester,
+      Type button,
+      Future<void> Function() check,
+    ) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(button)),
+      );
+      await tester.pumpAndSettle();
+      await check();
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    final buttons = <Type, Widget>{
+      AppButton: AppButton(label: 'Salvar', onPressed: () {}),
+      AppIconButton: AppIconButton(
+        icon: Icons.close,
+        tooltip: 'Fechar',
+        onPressed: () {},
+      ),
+      AppToggleButton: AppToggleButton(
+        selected: false,
+        onChanged: (_) {},
+        icon: Icons.push_pin_outlined,
+        selectedIcon: Icons.push_pin,
+        tooltip: 'Fixar',
+      ),
+    };
+
+    for (final MapEntry(key: type, value: button) in buttons.entries) {
+      testWidgets('$type should squash while held', (tester) async {
+        await pumpComponent(tester, Center(child: button));
+        await hold(tester, type, () async {
+          final (width, height) = squashOf(tester, type);
+          expect(width, greaterThan(1.0));
+          expect(height, lessThan(1.0));
+        });
+        expect(squashOf(tester, type), (1.0, 1.0));
+      });
+    }
+
+    testWidgets('AppFab should squash while held', (tester) async {
+      await pumpComponent(
+        tester,
+        const SizedBox.shrink(),
+        floatingActionButton: AppFab(
+          icon: Icons.add,
+          label: 'Nova',
+          onPressed: () {},
+        ),
+      );
+      await tester.pumpAndSettle();
+      await hold(tester, AppFab, () async {
+        expect(squashOf(tester, AppFab).$2, lessThan(1.0));
+      });
+    });
+
+    testWidgets('should shrink instead when the button asks for it', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        Center(
+          child: AppIconButton(
+            icon: Icons.close,
+            tooltip: 'Fechar',
+            press: PressStyle.shrink,
+            onPressed: () {},
+          ),
+        ),
+      );
+      await hold(tester, AppIconButton, () async {
+        expect(squashOf(tester, AppIconButton), (1.0, 1.0));
+        expect(shrinkOf(tester, AppIconButton), lessThan(1.0));
+      });
+    });
+
+    testWidgets('should follow the theme when it picks shrink', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        Builder(
+          builder: (context) {
+            final theme = Theme.of(context);
+            return Theme(
+              data: theme.copyWith(
+                extensions: [
+                  ...theme.extensions.values.where((e) => e is! AppMotion),
+                  const AppMotion(buttonPress: PressStyle.shrink),
+                ],
+              ),
+              child: Center(
+                child: AppButton(label: 'Salvar', onPressed: () {}),
+              ),
+            );
+          },
+        ),
+      );
+      await hold(tester, AppButton, () async {
+        expect(squashOf(tester, AppButton), (1.0, 1.0));
+        expect(shrinkOf(tester, AppButton), lessThan(1.0));
+      });
+    });
+
+    testWidgets('should not squash a disabled button', (tester) async {
+      await pumpComponent(
+        tester,
+        const Center(
+          child: AppIconButton(
+            icon: Icons.close,
+            tooltip: 'Fechar',
+            onPressed: null,
+          ),
+        ),
+      );
+      await hold(tester, AppIconButton, () async {
+        expect(squashOf(tester, AppIconButton), (1.0, 1.0));
+      });
+    });
+
+    testWidgets('AppIconButton should vibrate once with a tap tick', (
+      tester,
+    ) async {
+      final haptics = recordHaptics(tester);
+      await pumpComponent(
+        tester,
+        Center(
+          child: AppIconButton(
+            icon: Icons.close,
+            tooltip: 'Fechar',
+            onPressed: () {},
+          ),
+        ),
+      );
+      await tester.tap(find.byType(AppIconButton));
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
+    });
+
+    testWidgets('AppToggleButton should vibrate once with a selection tick', (
+      tester,
+    ) async {
+      final haptics = recordHaptics(tester);
+      await pumpComponent(
+        tester,
+        Center(
+          child: AppToggleButton(
+            selected: false,
+            onChanged: (_) {},
+            icon: Icons.push_pin_outlined,
+            selectedIcon: Icons.push_pin,
+            tooltip: 'Fixar',
+          ),
+        ),
+      );
+      await tester.tap(find.byType(AppToggleButton));
+      expect(haptics, ['HapticFeedbackType.selectionClick']);
+    });
+
+    testWidgets('should squash at once under reduce motion', (tester) async {
+      await pumpComponent(
+        tester,
+        Center(child: AppButton(label: 'Salvar', onPressed: () {})),
+        reduceMotion: true,
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(AppButton)),
+      );
+      await tester.pump();
+      expect(squashOf(tester, AppButton).$2, closeTo(0.88, 1e-9));
+      await gesture.up();
+      await tester.pump();
+      expect(squashOf(tester, AppButton), (1.0, 1.0));
     });
   });
 

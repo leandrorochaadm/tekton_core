@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
 import 'component_test_utils.dart';
+import '../motion/motion_test_utils.dart';
 
 void main() {
   Widget gallery() => Padding(
@@ -174,20 +174,4 @@ void main() {
       expect(values, ['ar']);
     });
   });
-}
-
-List<Object?> recordHaptics(WidgetTester tester) {
-  final calls = <Object?>[];
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async {
-      if (call.method == 'HapticFeedback.vibrate') calls.add(call.arguments);
-      return null;
-    },
-  );
-  addTearDown(
-    () => tester.binding.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null),
-  );
-  return calls;
 }

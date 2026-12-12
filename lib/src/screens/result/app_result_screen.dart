@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../components/buttons.dart';
 import '../../components/feedback_type.dart';
 import '../../components/icons.dart';
 import '../../icons/app_icons.dart';
+import '../../motion/app_haptic.dart';
 import '../../motion/reveal.dart';
 import '../../motion/success_check.dart';
 import '../../theme/theme_context.dart';
@@ -67,7 +67,7 @@ class _AppResultScreenState extends State<AppResultScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.type == AppFeedbackType.success) HapticFeedback.lightImpact();
+    if (widget.type == AppFeedbackType.success) AppHaptic.success.play();
   }
 
   @override

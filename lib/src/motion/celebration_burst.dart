@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
+import 'app_haptic.dart';
 
 /// How many confetti pieces a burst throws: few, so it stays light.
 const int _particleCount = 24;
@@ -26,13 +27,15 @@ const double _fallShare = 0.35;
 ///
 /// Few pieces in the colors of the `ColorScheme`, thrown in 4 bursts in a row over `AppMotion.celebration`. It never
 /// takes touches nor is read by the screen reader. With "reduce motion" on, it draws nothing at all. [onDone] is
-/// called once, at the end of the last burst (at once when there is nothing to play).
+/// called once, at the end of the last burst (at once when there is nothing to play). A strong vibration
+/// ([haptic], [AppHaptic.achievement] by default) marks the win when it plays, also under reduce motion.
 class CelebrationBurst extends StatefulWidget {
   const CelebrationBurst({
     super.key,
     this.play = true,
     this.onDone,
     this.particlesKey,
+    this.haptic = AppHaptic.achievement,
   });
 
   /// Whether the confetti plays when it is inserted.
@@ -43,6 +46,9 @@ class CelebrationBurst extends StatefulWidget {
 
   /// Key put on the widget that paints the pieces (drawn only while it plays).
   final Key? particlesKey;
+
+  /// Vibration played once when the celebration starts; null for none.
+  final AppHaptic? haptic;
 
   /// Which burst is playing and how far along it is, for the controller [value] (0..1).
   @visibleForTesting
@@ -75,6 +81,7 @@ class _CelebrationBurstState extends State<CelebrationBurst>
     // Decided once, on insertion: rebuilding the screen never plays it again.
     if (_started) return;
     _started = true;
+    if (widget.play) widget.haptic?.play();
     if (!widget.play || context.reduceMotion) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) widget.onDone?.call();

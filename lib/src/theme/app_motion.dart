@@ -1,14 +1,30 @@
 import 'package:flutter/material.dart';
 
-/// Motion tokens: a few durations, a few curves and two springs for the whole app.
+/// Motion tokens: a few durations, a few curves and three springs for the whole app.
+///
+/// Two personalities, pick one per app and keep it:
+/// - `AppMotion()` (default) is playful and bouncy, like Duolingo: a deeper press, a springy way back with a
+///   clear overshoot and a pop on wins;
+/// - `AppMotion.calm()` is smooth and fluid, like Headspace: a subtle press and a short, small overshoot.
 ///
 /// Rules the tokens encode:
 /// - maximum effects: everything that can animate does (press, value change, success, error, every
 ///   section entering, loading), as long as it stays fluid and never holds the tap;
 /// - strong ease-out for things that enter, exits faster and softer than enters;
-/// - press feedback scales down a little and springs back with a small overshoot ([pressRelease]);
+/// - press feedback springs back with a small overshoot ([pressRelease]): buttons squash ([buttonPress],
+///   wider and shorter, then a little stretch on the way back), cards and rows scale down evenly;
 /// - nothing scales from 0;
 /// - the only exception: every animation drops to zero under "reduce motion" (see `context.duration`).
+/// How a pressable reacts to the finger.
+enum PressStyle {
+  /// Scales down evenly to [AppMotion.pressScale]: cards, rows and tiles.
+  shrink,
+
+  /// Flattens to [AppMotion.pressSquashWidth] x [AppMotion.pressSquashHeight] and stretches a little on the
+  /// way back (the overshoot of [AppMotion.pressRelease]), like jelly: buttons.
+  squash,
+}
+
 @immutable
 class AppMotion extends ThemeExtension<AppMotion> {
   const AppMotion({
@@ -29,11 +45,31 @@ class AppMotion extends ThemeExtension<AppMotion> {
     this.sheet = sheetCurve,
     this.exitCurve = Curves.easeOut,
     this.swap = swapCurve,
-    this.pressScale = 0.96,
-    this.pressRelease = Curves.easeOutBack,
+    this.pressBack = const Duration(milliseconds: 300),
+    this.pop = const Duration(milliseconds: 600),
+    this.hold = const Duration(milliseconds: 1600),
+    this.pressScale = 0.92,
+    this.pressSquashWidth = 1.06,
+    this.pressSquashHeight = 0.88,
+    this.buttonPress = PressStyle.squash,
+    this.pressRelease = playfulReleaseCurve,
     this.springSnappy = snappySpring,
     this.springGentle = gentleSpring,
+    this.springBouncy = bouncySpring,
   }) : assert(ambientCycles >= 1);
+
+  /// Smooth and fluid personality: subtle press, short way back with a small overshoot.
+  const AppMotion.calm()
+      : this(
+          pressBack: const Duration(milliseconds: 150),
+          pressScale: 0.96,
+          pressSquashWidth: 1.02,
+          pressSquashHeight: 0.96,
+          pressRelease: Curves.easeOutBack,
+        );
+
+  /// Ease-out that overshoots well past the end and settles: the springy way back of a playful press.
+  static const Curve playfulReleaseCurve = Cubic(0.34, 1.8, 0.64, 1);
 
   /// Strong ease-out: starts fast (instant response) and lands softly.
   static const Curve emphasizedCurve = Cubic(0.23, 1, 0.32, 1);
@@ -55,11 +91,25 @@ class AppMotion extends ThemeExtension<AppMotion> {
   static const SpringDescription gentleSpring =
       SpringDescription(mass: 1, stiffness: 196, damping: 28);
 
+  /// Underdamped (damping ratio ~0.43): overshoots and wobbles before resting. For playful moments only
+  /// (a card dropped in place, a badge landing), never for sheets or anything the user reads while it moves.
+  static const SpringDescription bouncySpring =
+      SpringDescription(mass: 1, stiffness: 300, damping: 15);
+
   /// Press feedback (scale down on pointer down): must feel instant, so it is the shortest.
   final Duration press;
 
   /// Small feedback: color, opacity, icon swaps.
   final Duration fast;
+
+  /// The way back after a press: longer than [press], so the overshoot of [pressRelease] reads as a spring.
+  final Duration pressBack;
+
+  /// One pop of an element that celebrates (squash, jump, wiggle and settle).
+  final Duration pop;
+
+  /// How long a hold-to-confirm takes to fill: long enough to be deliberate, short enough not to tire.
+  final Duration hold;
 
   /// Exits: shorter than enters because the user's focus is already moving on.
   final Duration exit;
@@ -107,10 +157,20 @@ class AppMotion extends ThemeExtension<AppMotion> {
   /// `Cubic(0.2, 0, 0, 1)` for swapping content in place.
   final Curve swap;
 
-  /// Scale applied while a pressable is held down. Subtle on purpose: 0.96, never below 0.9.
+  /// Scale applied while a pressable is held down: 0.92 when playful, 0.96 when calm, never below 0.9.
   final double pressScale;
 
-  /// Curve for the way back after a press: a small overshoot past 1.0, so the tap feels springy.
+  /// Width of a squashed button while held, as a share of its own: 1.06 when playful, 1.02 when calm.
+  final double pressSquashWidth;
+
+  /// Height of a squashed button while held: 0.88 when playful, 0.96 when calm, never below 0.85.
+  final double pressSquashHeight;
+
+  /// How every kit button reacts to the press ([PressStyle.squash] by default); a button's own `press`
+  /// overrides it.
+  final PressStyle buttonPress;
+
+  /// Curve for the way back after a press: an overshoot past 1.0, so the tap feels springy.
   final Curve pressRelease;
 
   /// Spring with no bounce for small, fast interactions (toggles, drag snap-back).
@@ -119,10 +179,16 @@ class AppMotion extends ThemeExtension<AppMotion> {
   /// Spring with no bounce for big surfaces (sheets, cards released after a drag).
   final SpringDescription springGentle;
 
+  /// Spring that bounces, for playful moments (see [bouncySpring]).
+  final SpringDescription springBouncy;
+
   @override
   AppMotion copyWith({
     Duration? press,
     Duration? fast,
+    Duration? pressBack,
+    Duration? pop,
+    Duration? hold,
     Duration? exit,
     Duration? medium,
     Duration? slow,
@@ -139,13 +205,20 @@ class AppMotion extends ThemeExtension<AppMotion> {
     Curve? exitCurve,
     Curve? swap,
     double? pressScale,
+    double? pressSquashWidth,
+    double? pressSquashHeight,
+    PressStyle? buttonPress,
     Curve? pressRelease,
     SpringDescription? springSnappy,
     SpringDescription? springGentle,
+    SpringDescription? springBouncy,
   }) =>
       AppMotion(
         press: press ?? this.press,
         fast: fast ?? this.fast,
+        pressBack: pressBack ?? this.pressBack,
+        pop: pop ?? this.pop,
+        hold: hold ?? this.hold,
         exit: exit ?? this.exit,
         medium: medium ?? this.medium,
         slow: slow ?? this.slow,
@@ -162,9 +235,13 @@ class AppMotion extends ThemeExtension<AppMotion> {
         exitCurve: exitCurve ?? this.exitCurve,
         swap: swap ?? this.swap,
         pressScale: pressScale ?? this.pressScale,
+        pressSquashWidth: pressSquashWidth ?? this.pressSquashWidth,
+        pressSquashHeight: pressSquashHeight ?? this.pressSquashHeight,
+        buttonPress: buttonPress ?? this.buttonPress,
         pressRelease: pressRelease ?? this.pressRelease,
         springSnappy: springSnappy ?? this.springSnappy,
         springGentle: springGentle ?? this.springGentle,
+        springBouncy: springBouncy ?? this.springBouncy,
       );
 
   // Durations and curves don't interpolate: switch to the other theme halfway through.

@@ -53,7 +53,40 @@ Future<ValueNotifier<int>> _pumpBurst(
   return rebuild;
 }
 
+/// Records the vibrations asked to the platform, by type.
+
 void main() {
+  group('CelebrationBurst haptic', () {
+    testWidgets('should vibrate strongly once when it plays', (tester) async {
+      final calls = recordHaptics(tester);
+      final rebuild = await _pumpBurst(tester);
+      rebuild.value++;
+      await tester.pumpAndSettle();
+      expect(calls, ['HapticFeedbackType.heavyImpact']);
+    });
+
+    testWidgets('should still vibrate under reduce motion', (tester) async {
+      final calls = recordHaptics(tester);
+      await _pumpBurst(tester, reduceMotion: true);
+      await tester.pumpAndSettle();
+      expect(calls, ['HapticFeedbackType.heavyImpact']);
+    });
+
+    testWidgets('should not vibrate when it does not play', (tester) async {
+      final calls = recordHaptics(tester);
+      await _pumpBurst(tester, play: false);
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('should not vibrate when haptic is null', (tester) async {
+      final calls = recordHaptics(tester);
+      await pumpMotion(tester, const CelebrationBurst(haptic: null));
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+    });
+  });
+
   group('CelebrationBurst', () {
     testWidgets('should draw the confetti when it is inserted', (tester) async {
       var done = 0;

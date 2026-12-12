@@ -1,16 +1,21 @@
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../theme/app_motion.dart';
 import '../theme/theme_context.dart';
+import 'app_haptic.dart';
 
 /// Scales its child down a little while it is pressed and springs it back, so a tap feels physical.
 ///
-/// Goes to [AppMotion.pressScale] (0.96) on pointer down and back on up or cancel, with the small
-/// overshoot of [AppMotion.pressRelease]. A light haptic tick confirms each tap (also when the child
+/// Goes to [AppMotion.pressScale] on pointer down and back on up or cancel, over [AppMotion.pressBack] with
+/// the overshoot of [AppMotion.pressRelease] (sinks fast, springs back). A light haptic tick confirms each tap (also when the child
 /// handles the tap itself); a scroll or drag that starts on it does not vibrate. The scale is
 /// retargeted from wherever it is, so a quick tap or a drag-away never jumps. Under reduce motion
 /// the scale changes instantly (no animation), and the tap and the haptic still work.
+///
+/// With [style] [PressStyle.squash] it flattens instead (wider and shorter, [AppMotion.pressSquashWidth] x
+/// [AppMotion.pressSquashHeight]) and the overshoot of the way back stretches it a little: the kit buttons
+/// use it through [AppMotion.buttonPress].
 ///
 /// Use it on custom pressables (cards, tiles, big buttons). Do not stack it on Material buttons
 /// that already have their own press feedback.
@@ -22,6 +27,7 @@ class PressScale extends StatefulWidget {
     this.enabled = true,
     this.scale,
     this.haptic = true,
+    this.style = PressStyle.shrink,
   });
 
   final Widget child;
@@ -37,6 +43,9 @@ class PressScale extends StatefulWidget {
 
   /// Light haptic tick on tap, on by default (mobile only; ignored elsewhere by the platform).
   final bool haptic;
+
+  /// Shrink evenly (cards, rows) or squash like jelly (buttons).
+  final PressStyle style;
 
   @override
   State<PressScale> createState() => _PressScaleState();
@@ -69,7 +78,7 @@ class _PressScaleState extends State<PressScale> {
     // With onTap the haptic fires in _handleTap; without it the child owns the tap, so a pointer
     // that went up without moving counts as one.
     if (widget.haptic && widget.onTap == null && _tapOrigin != null) {
-      HapticFeedback.lightImpact();
+      AppHaptic.tap.play();
     }
     _tapOrigin = null;
     _setPressed(false);
@@ -81,7 +90,7 @@ class _PressScaleState extends State<PressScale> {
   }
 
   void _handleTap() {
-    if (widget.haptic) HapticFeedback.lightImpact();
+    if (widget.haptic) AppHaptic.tap.play();
     widget.onTap?.call();
   }
 
@@ -95,12 +104,31 @@ class _PressScaleState extends State<PressScale> {
   Widget build(BuildContext context) {
     final motion = context.motion;
     final down = _pressed && widget.enabled;
-    Widget result = AnimatedScale(
-      scale: down ? (widget.scale ?? motion.pressScale) : 1.0,
-      // Down is instant-feeling; the way back is a touch longer so the overshoot reads as a spring.
-      duration: context.duration((m) => down ? m.press : m.fast),
-      curve: down ? motion.emphasized : motion.pressRelease,
-      child: widget.child,
+    final squash = widget.style == PressStyle.squash;
+    // Down is instant-feeling; the way back is a touch longer so the overshoot reads as a spring.
+    final duration = context.duration((m) => down ? m.press : m.pressBack);
+    final curve = down ? motion.emphasized : motion.pressRelease;
+    // Both transforms are always in the tree (neutral at rest), so the child never rebuilds its state.
+    Widget result = TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: down && squash ? 1 : 0),
+      duration: duration,
+      curve: curve,
+      // Past 0 on the way back (the overshoot), the squash turns into a short stretch.
+      builder: (context, t, child) => Transform(
+        alignment: Alignment.center,
+        transform: Matrix4.diagonal3Values(
+          1 + (motion.pressSquashWidth - 1) * t,
+          1 + (motion.pressSquashHeight - 1) * t,
+          1,
+        ),
+        child: child,
+      ),
+      child: AnimatedScale(
+        scale: down && !squash ? (widget.scale ?? motion.pressScale) : 1.0,
+        duration: duration,
+        curve: curve,
+        child: widget.child,
+      ),
     );
     if (!widget.enabled) return result;
     result = Listener(

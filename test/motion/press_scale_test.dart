@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/src/motion/motion.dart';
+import 'package:tekton_core/src/theme/app_motion.dart';
 
 import 'motion_test_utils.dart';
 
@@ -25,7 +26,7 @@ void main() {
     final gesture =
         await tester.startGesture(tester.getCenter(find.text('Salvar')));
     await tester.pump();
-    expect(scaleOf(tester), 0.96);
+    expect(scaleOf(tester), 0.92);
     expect(tester.hasRunningAnimations, isTrue);
     await tester.pumpAndSettle();
     await gesture.up();
@@ -40,7 +41,7 @@ void main() {
     final gesture =
         await tester.startGesture(tester.getCenter(find.text('Salvar')));
     await tester.pump();
-    expect(scaleOf(tester), 0.96);
+    expect(scaleOf(tester), 0.92);
     await gesture.cancel();
     await tester.pump();
     expect(scaleOf(tester), 1.0);
@@ -142,12 +143,79 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  group('squash', () {
+    Widget squashBox() => const PressScale(
+          style: PressStyle.squash,
+          child: SizedBox(width: 120, height: 48, child: Text('Salvar')),
+        );
+
+    (double, double) squashOf(WidgetTester tester) {
+      final matrix = tester
+          .widget<Transform>(
+            find
+                .descendant(
+                  of: find.byType(PressScale),
+                  matching: find.byType(Transform),
+                )
+                .first,
+          )
+          .transform;
+      return (matrix.entry(0, 0), matrix.entry(1, 1));
+    }
+
+    testWidgets('should flatten while held and not shrink evenly', (
+      tester,
+    ) async {
+      await pumpMotion(tester, squashBox());
+      expect(squashOf(tester), (1.0, 1.0));
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.text('Salvar')));
+      await tester.pumpAndSettle();
+      final (width, height) = squashOf(tester);
+      expect(width, closeTo(1.06, 1e-9));
+      expect(height, closeTo(0.88, 1e-9));
+      expect(scaleOf(tester), 1.0);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('should stretch a little on the way back and settle at rest', (
+      tester,
+    ) async {
+      await pumpMotion(tester, squashBox());
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.text('Salvar')));
+      await tester.pumpAndSettle();
+      await gesture.up();
+      var tallest = 0.0;
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        final (_, height) = squashOf(tester);
+        if (height > tallest) tallest = height;
+      }
+      expect(tallest, greaterThan(1.0));
+      await tester.pumpAndSettle();
+      expect(squashOf(tester), (1.0, 1.0));
+    });
+
+    testWidgets('should squash at once under reduce motion', (tester) async {
+      await pumpMotion(tester, squashBox(), reduceMotion: true);
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.text('Salvar')));
+      await expectSettledAtOnce(tester);
+      expect(squashOf(tester).$2, closeTo(0.88, 1e-9));
+      await gesture.up();
+      await expectSettledAtOnce(tester);
+      expect(squashOf(tester), (1.0, 1.0));
+    });
+  });
+
   testWidgets('should scale instantly under reduce motion', (tester) async {
     await pumpMotion(tester, box(onTap: () {}), reduceMotion: true);
     final gesture =
         await tester.startGesture(tester.getCenter(find.text('Salvar')));
     await expectSettledAtOnce(tester);
-    expect(scaleOf(tester), 0.96);
+    expect(scaleOf(tester), 0.92);
     await gesture.up();
     await expectSettledAtOnce(tester);
     expect(scaleOf(tester), 1.0);

@@ -39,8 +39,38 @@ void main() {
       expect(motion.press, lessThan(motion.fast));
     });
 
-    test('should press to 0.96', () {
-      expect(motion.pressScale, 0.96);
+    test('should be playful: press to 0.92 and spring back over 300 ms', () {
+      expect(motion.pressScale, 0.92);
+      expect(motion.pressBack, const Duration(milliseconds: 300));
+      expect(motion.pressBack, greaterThan(motion.press));
+      expect(motion.pressRelease, AppMotion.playfulReleaseCurve);
+    });
+
+    test('should squash buttons: wider and clearly shorter', () {
+      expect(motion.buttonPress, PressStyle.squash);
+      expect(motion.pressSquashWidth, 1.06);
+      expect(motion.pressSquashHeight, 0.88);
+    });
+
+    test('should overshoot more than the calm release', () {
+      expect(
+        motion.pressRelease.transform(0.5),
+        greaterThan(const AppMotion.calm().pressRelease.transform(0.5)),
+      );
+    });
+
+    test('should pop over 600 ms', () {
+      expect(motion.pop, const Duration(milliseconds: 600));
+    });
+
+    test('should fill a hold-to-confirm in 1600 ms', () {
+      expect(motion.hold, const Duration(milliseconds: 1600));
+      expect(motion.copyWith(hold: Duration.zero).hold, Duration.zero);
+    });
+
+    test('should offer a bouncy spring (underdamped)', () {
+      final s = motion.springBouncy;
+      expect(s.damping * s.damping, lessThan(4 * s.mass * s.stiffness));
     });
 
     test('should spring back past 1.0 after a press', () {
@@ -55,6 +85,29 @@ void main() {
         motion.springSnappy.stiffness,
         greaterThan(motion.springGentle.stiffness),
       );
+    });
+  });
+
+  group('AppMotion.calm', () {
+    const calm = AppMotion.calm();
+
+    test('should press subtly and come back fast with a small overshoot', () {
+      expect(calm.pressScale, 0.96);
+      expect(calm.pressBack, const Duration(milliseconds: 150));
+      expect(calm.pressRelease, Curves.easeOutBack);
+    });
+
+    test('should squash buttons only a little', () {
+      expect(calm.buttonPress, PressStyle.squash);
+      expect(calm.pressSquashWidth, 1.02);
+      expect(calm.pressSquashHeight, 0.96);
+    });
+
+    test('should keep every other token of the default', () {
+      expect(calm.medium, motion.medium);
+      expect(calm.enter, motion.enter);
+      expect(calm.pop, motion.pop);
+      expect(calm.springBouncy, motion.springBouncy);
     });
   });
 
@@ -87,6 +140,12 @@ void main() {
       expect(copy.pressScale, motion.pressScale);
       expect(copy.pressRelease, motion.pressRelease);
       expect(copy.springGentle, motion.springGentle);
+      expect(copy.pressBack, motion.pressBack);
+      expect(copy.pop, motion.pop);
+      expect(copy.springBouncy, motion.springBouncy);
+      expect(copy.pressSquashWidth, motion.pressSquashWidth);
+      expect(copy.pressSquashHeight, motion.pressSquashHeight);
+      expect(copy.buttonPress, motion.buttonPress);
     });
 
     test('should override each new field', () {
@@ -103,6 +162,12 @@ void main() {
         pressRelease: Curves.linear,
         springSnappy: spring,
         springGentle: spring,
+        pressBack: const Duration(milliseconds: 99),
+        pop: const Duration(milliseconds: 98),
+        springBouncy: spring,
+        pressSquashWidth: 1.1,
+        pressSquashHeight: 0.85,
+        buttonPress: PressStyle.shrink,
       );
       expect(copy.press, Duration.zero);
       expect(copy.exit, const Duration(milliseconds: 90));
@@ -115,13 +180,19 @@ void main() {
       expect(copy.pressRelease, Curves.linear);
       expect(copy.springSnappy, spring);
       expect(copy.springGentle, spring);
+      expect(copy.pressBack, const Duration(milliseconds: 99));
+      expect(copy.pop, const Duration(milliseconds: 98));
+      expect(copy.springBouncy, spring);
+      expect(copy.pressSquashWidth, 1.1);
+      expect(copy.pressSquashHeight, 0.85);
+      expect(copy.buttonPress, PressStyle.shrink);
       expect(copy.medium, motion.medium);
     });
   });
 
   test('should switch to the other theme halfway through lerp', () {
     final other = motion.copyWith(pressScale: 0.9);
-    expect(motion.lerp(other, 0.4).pressScale, 0.96);
+    expect(motion.lerp(other, 0.4).pressScale, 0.92);
     expect(motion.lerp(other, 0.6).pressScale, 0.9);
   });
 

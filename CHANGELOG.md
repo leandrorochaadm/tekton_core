@@ -1,5 +1,49 @@
 # Changelog
 
+## Não lançado
+
+Delight no estilo Duolingo: o padrão do movimento passa a ser brincalhão. Muda o comportamento padrão.
+
+**Movimento**
+- `AppMotion()` agora é a personalidade brincalhona: `pressScale` 0,92 (era 0,96), `pressRelease`
+  `AppMotion.playfulReleaseCurve` (passa bem do ponto e assenta) e `pressBack` 300 ms para a volta do toque.
+  Para o jeito suave de antes: `AppMotion.calm()` (0,96, `Curves.easeOutBack`, volta em 150 ms).
+- `AppMotion.pressBack`, `AppMotion.pop` (600 ms) e `AppMotion.springBouncy` (mola que balança), com
+  `copyWith`. `PressScale` volta em `pressBack`.
+- `AppHaptic` (`tap`, `selection`, `success`, `achievement`, `error`) com `play()`: o mapa de vibração do app
+  num lugar só. `PressScale` usa `AppHaptic.tap`.
+- `CelebratePop({trigger, child, haptic})`: o elemento que conquistou afunda, pula, balança e assenta quando o
+  `trigger` muda; só vibra com "reduzir movimento".
+- `CelebrationBurst(haptic:)`: vibra forte (`AppHaptic.achievement`) ao começar, também com "reduzir
+  movimento". `null` desliga.
+- `AppResultScreen` de sucesso vibra com `AppHaptic.success` (média; era leve).
+- `AppMotion.hold` (1600 ms), com `copyWith`.
+- Botões amassam ao apertar (mais largos e mais baixos, e esticam de leve ao soltar): `AppMotion.buttonPress`
+  (`PressStyle.squash` por padrão; `PressStyle.shrink` encolhe como antes), `pressSquashWidth` e
+  `pressSquashHeight` (1,06 × 0,88; 1,02 × 0,96 no `calm()`). `AppButton`, `AppIconButton`, `AppToggleButton`
+  e `AppFab` aceitam `press:`; `PressScale(style:)`. `AppIconButton` e `AppFab` passam a vibrar no toque, sem
+  a tinta do Material.
+
+**Listas com cascata pronta**
+- `AppListView.builder`/`.separated` e `AppGridView.builder`: os mesmos parâmetros do Flutter, com a entrada em
+  cascata sem nada na tela. Só os itens do primeiro quadro com itens animam (até `staggerLimit`); rolar,
+  atualizar e filtrar não repetem. `stagger: false` desliga.
+- `StaggerScope`: a mesma regra para `Column` e slivers com `StaggeredEntrance`.
+- `StaggeredEntrance(enabled:)` passa a ser opcional (padrão `true`) e anima com `FadeTransition` +
+  `SlideTransition`, sem o `flutter_animate`. O `_firstLoad` das telas não é mais preciso.
+
+**Widgets de movimento novos**
+- `PopIn`: chegada com quique (selo, mascote, item novo).
+- `Breathe` (`BreatheStyle.scale`/`.float`): movimento ocioso por `ambientCycles` ciclos.
+- `NudgeHint`: pulinho que mostra o próximo passo, até 3 vezes; para no toque.
+- `WordReveal`: frase que entra palavra por palavra; o leitor de tela lê a frase inteira.
+- `KenBurns`: foto que se aproxima devagar, uma vez.
+- `TiltOnTouch`: card que inclina para o dedo e volta com `springBouncy`.
+- `HoldToConfirm`: segurar para confirmar, com vibração; leitor de tela confirma com toque duplo.
+- `DelayedReveal`: indicador de espera que só aparece depois de 300 ms.
+- `AnimatedProgressRing`: anel de meta que enche do valor antigo ao novo.
+- `AppStepIndicator`: pontos de passos; o atual alonga.
+
 ## 0.9.0
 
 Máximo de efeitos: o toque fica mais vivo e as seções podem entrar ao rolar. Muda o comportamento padrão.

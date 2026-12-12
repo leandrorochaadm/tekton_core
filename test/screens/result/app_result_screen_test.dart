@@ -35,13 +35,13 @@ void main() {
     );
   }
 
-  /// Records the light impacts asked to the platform (buttons use a selection click instead).
-  List<MethodCall> recordLightImpacts(WidgetTester tester) {
+  /// Records the medium impacts (the success vibration) asked to the platform.
+  List<MethodCall> recordSuccessImpacts(WidgetTester tester) {
     final calls = <MethodCall>[];
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'HapticFeedback.vibrate' &&
-          call.arguments == 'HapticFeedbackType.lightImpact') {
+          call.arguments == 'HapticFeedbackType.mediumImpact') {
         calls.add(call);
       }
       return null;
@@ -61,7 +61,7 @@ void main() {
 
   testWidgets('should show check and haptic once when type is success',
       (tester) async {
-    final impacts = recordLightImpacts(tester);
+    final impacts = recordSuccessImpacts(tester);
 
     await pumpScreen(tester, screen());
     await tester.pumpAndSettle();
@@ -74,12 +74,12 @@ void main() {
     expect(find.byType(SuccessCheck), findsOneWidget);
     expect(find.text(title), findsOneWidget);
     expect(find.text('Continuar'), findsOneWidget);
-    // The success haptic played once; the second one is the button's own press tick.
-    expect(impacts, hasLength(2));
+    // The button's own press tick is a light impact, not the success one.
+    expect(impacts, hasLength(1));
   });
 
   testWidgets('should not vibrate when type is not success', (tester) async {
-    final impacts = recordLightImpacts(tester);
+    final impacts = recordSuccessImpacts(tester);
 
     for (final type in [
       AppFeedbackType.error,

@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../motion/app_haptic.dart';
 import '../motion/icon_swap.dart';
 import '../motion/press_scale.dart';
 import '../motion/shake_on_error.dart';
 import '../motion/success_check.dart';
 import '../craft/app_shadows.dart';
+import '../theme/app_motion.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens.dart';
 import '../widgets/large_text.dart';
@@ -46,8 +48,8 @@ const Duration _successHold = Duration(milliseconds: 1200);
 ///   [FlutterError] when [onError] is null: a failure is never swallowed).
 ///
 /// Flows that return a result instead of throwing (`Either`, `Result`) pass their error state to
-/// [errorTrigger]: each new non-null value shakes the button. The press is a subtle scale (no
-/// ripple). A null [onPressed] disables the button.
+/// [errorTrigger]: each new non-null value shakes the button. The press squashes it like jelly (no
+/// ripple; [press] or [AppMotion.buttonPress]). A null [onPressed] disables the button.
 class AppButton extends StatefulWidget {
   const AppButton({
     super.key,
@@ -63,6 +65,7 @@ class AppButton extends StatefulWidget {
     this.onSuccessDone,
     this.onError,
     this.errorTrigger,
+    this.press,
   });
 
   /// Verb that says what happens ("Salvar", "Apagar"), no exclamation mark.
@@ -92,6 +95,9 @@ class AppButton extends StatefulWidget {
   /// External error state (an error enum, a message, an attempt counter): a new non-null value
   /// shakes the button.
   final Object? errorTrigger;
+
+  /// How this button reacts to the press; null follows [AppMotion.buttonPress].
+  final PressStyle? press;
 
   @override
   State<AppButton> createState() => _AppButtonState();
@@ -285,7 +291,11 @@ class _AppButtonState extends State<AppButton> {
       trigger: widget.errorTrigger,
       child: ShakeOnError(
         trigger: _failures == 0 ? null : _failures,
-        child: PressScale(enabled: enabled && idle, child: button),
+        child: PressScale(
+          enabled: enabled && idle,
+          style: widget.press ?? context.motion.buttonPress,
+          child: button,
+        ),
       ),
     );
   }
@@ -431,11 +441,38 @@ Widget _iconButton(
   required Widget icon,
   required String tooltip,
   required VoidCallback? onPressed,
+  required PressStyle? press,
   bool? isSelected,
+  bool haptic = true,
 }) {
   final style = ButtonStyle(
     animationDuration: context.duration((m) => m.fast),
+    // PressScale is the press feedback; a ripple on top would double it.
+    splashFactory: NoSplash.splashFactory,
   );
+  return PressScale(
+    enabled: onPressed != null,
+    haptic: haptic,
+    style: press ?? context.motion.buttonPress,
+    child: _materialIconButton(
+      variant,
+      icon,
+      tooltip,
+      onPressed,
+      isSelected,
+      style,
+    ),
+  );
+}
+
+Widget _materialIconButton(
+  AppIconButtonVariant variant,
+  Widget icon,
+  String tooltip,
+  VoidCallback? onPressed,
+  bool? isSelected,
+  ButtonStyle style,
+) {
   return switch (variant) {
     AppIconButtonVariant.standard => IconButton(
         icon: icon,
@@ -479,6 +516,7 @@ class AppIconButton extends StatelessWidget {
     this.variant = AppIconButtonVariant.standard,
     this.badgeCount,
     this.showBadgeDot = false,
+    this.press,
   });
 
   final IconData icon;
@@ -494,6 +532,9 @@ class AppIconButton extends StatelessWidget {
   /// A dot with no number (something new, nothing to count).
   final bool showBadgeDot;
 
+  /// How this button reacts to the press; null follows [AppMotion.buttonPress].
+  final PressStyle? press;
+
   @override
   Widget build(BuildContext context) {
     final hasBadge = badgeCount != null || showBadgeDot;
@@ -502,6 +543,7 @@ class AppIconButton extends StatelessWidget {
       variant: variant,
       tooltip: tooltip,
       onPressed: onPressed,
+      press: press,
       icon: hasBadge
           ? AppBadgeIcon(
               count: badgeCount ?? 0,
@@ -524,6 +566,7 @@ class AppToggleButton extends StatelessWidget {
     required this.selectedIcon,
     required this.tooltip,
     this.variant = AppIconButtonVariant.standard,
+    this.press,
   });
 
   final bool selected;
@@ -537,6 +580,9 @@ class AppToggleButton extends StatelessWidget {
   final String tooltip;
   final AppIconButtonVariant variant;
 
+  /// How this button reacts to the press; null follows [AppMotion.buttonPress].
+  final PressStyle? press;
+
   @override
   Widget build(BuildContext context) {
     final onChanged = this.onChanged;
@@ -547,10 +593,13 @@ class AppToggleButton extends StatelessWidget {
         variant: variant,
         tooltip: tooltip,
         isSelected: selected,
+        press: press,
+        // The selection tick replaces the tap tick: one vibration per change.
+        haptic: false,
         onPressed: onChanged == null
             ? null
             : () {
-                HapticFeedback.selectionClick();
+                AppHaptic.selection.play();
                 onChanged(!selected);
               },
         icon: IconSwap(
@@ -580,6 +629,7 @@ class AppFab extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.heroTag,
+    this.press,
   })  : isExtended = false,
         _extended = false;
 
@@ -591,6 +641,7 @@ class AppFab extends StatelessWidget {
     required this.onPressed,
     this.isExtended = true,
     this.heroTag,
+    this.press,
   }) : _extended = true;
 
   final IconData icon;
@@ -602,6 +653,9 @@ class AppFab extends StatelessWidget {
 
   /// Forwarded to [FloatingActionButton.heroTag]; give distinct tags when a route has two FABs.
   final Object? heroTag;
+
+  /// How this button reacts to the press; null follows [AppMotion.buttonPress].
+  final PressStyle? press;
   final bool _extended;
 
   /// Scale the entrance starts from: a small grow, not a pop from nothing.
@@ -617,13 +671,19 @@ class AppFab extends StatelessWidget {
         curve: context.motion.pressRelease,
         builder: (context, scale, child) =>
             Transform.scale(scale: scale, child: child),
-        child: _button(context),
+        child: PressScale(
+          enabled: onPressed != null,
+          style: press ?? context.motion.buttonPress,
+          child: _button(context),
+        ),
       );
 
   Widget _button(BuildContext context) {
     if (!_extended) {
       return FloatingActionButton(
         onPressed: onPressed,
+        // PressScale is the press feedback; a ripple on top would double it.
+        splashColor: Colors.transparent,
         tooltip: label,
         heroTag: heroTag ?? const _DefaultFabHeroTag(),
         child: Icon(icon, size: AppSizes.iconLarge),
@@ -636,6 +696,7 @@ class AppFab extends StatelessWidget {
       child: ExcludeSemantics(
         child: FloatingActionButton.extended(
           onPressed: onPressed,
+          splashColor: Colors.transparent,
           heroTag: heroTag ?? const _DefaultFabHeroTag(),
           tooltip: isExtended ? null : label,
           extendedPadding: const EdgeInsetsDirectional.symmetric(
