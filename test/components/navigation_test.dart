@@ -96,4 +96,39 @@ void main() {
     await tester.pump(const Duration(milliseconds: 20));
     expect(tester.hasRunningAnimations, isFalse);
   });
+
+  testWidgets('should find the destination by key and select it on tap', (
+    tester,
+  ) async {
+    int? picked;
+    await pumpComponent(
+      tester,
+      const SizedBox.shrink(),
+      bottomNavigationBar: AppNavigationBar(
+        destinations: const [
+          AppNavDestination(
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home,
+            label: 'Início',
+          ),
+          AppNavDestination(
+            key: ValueKey('tab-b'),
+            icon: Icons.receipt_long_outlined,
+            selectedIcon: Icons.receipt_long,
+            label: 'Contas',
+          ),
+          AppNavDestination(
+            icon: Icons.person_outline,
+            selectedIcon: Icons.person,
+            label: 'Perfil',
+          ),
+        ],
+        selectedIndex: 0,
+        onSelected: (i) => picked = i,
+      ),
+    );
+    expect(find.byKey(const ValueKey('tab-b')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('tab-b')));
+    expect(picked, 1);
+  });
 }

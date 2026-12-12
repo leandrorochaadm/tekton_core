@@ -10,6 +10,7 @@ import 'icons.dart';
 @immutable
 class AppNavDestination {
   const AppNavDestination({
+    this.key,
     required this.icon,
     required this.selectedIcon,
     required this.label,
@@ -17,6 +18,8 @@ class AppNavDestination {
     this.showBadgeDot = false,
   });
 
+  /// Identifies this tab in tests (`find.byKey`); it must not repeat between destinations.
+  final Key? key;
   final IconData icon;
   final IconData selectedIcon;
   final String label;
@@ -64,6 +67,7 @@ class AppNavigationBar extends StatelessWidget {
       destinations: [
         for (var i = 0; i < destinations.length; i++)
           NavigationDestination(
+            key: destinations[i].key,
             label: destinations[i].label,
             icon: icon(destinations[i], i == selectedIndex),
             selectedIcon: icon(destinations[i], i == selectedIndex),

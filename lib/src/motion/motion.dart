@@ -3,6 +3,7 @@ library;
 
 export 'animated_count.dart';
 export 'animated_progress_bar.dart';
+export 'app_fade_through_transition.dart';
 export 'celebration_burst.dart';
 export 'expand_reveal.dart';
 export 'icon_swap.dart';
