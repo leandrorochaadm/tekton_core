@@ -118,6 +118,7 @@ class AppErrorState extends StatelessWidget {
     this.title = 'Não foi possível carregar',
     this.message = 'Confira a sua internet e tente de novo.',
     this.retryLabel = 'Tentar de novo',
+    this.illustration,
   });
 
   final AppAsyncCallback? onRetry;
@@ -125,13 +126,17 @@ class AppErrorState extends StatelessWidget {
   final String? message;
   final String retryLabel;
 
+  /// Replaces the error icon (for example an `AppLivingIllustration`).
+  final Widget? illustration;
+
   @override
   Widget build(BuildContext context) => Semantics(
         liveRegion: true,
         child: AppEmptyState(
           title: title,
           message: message,
-          icon: AppIcons.cloudOff.regular,
+          icon: illustration == null ? AppIcons.cloudOff.regular : null,
+          illustration: illustration,
           tone: AppTone.danger,
           actionLabel: retryLabel,
           onAction: onRetry,

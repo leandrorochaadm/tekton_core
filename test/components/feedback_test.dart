@@ -99,6 +99,35 @@ void main() {
       expect(scrollable.position.maxScrollExtent, 0);
     });
 
+    testWidgets('should show illustration instead of icon', (tester) async {
+      var retries = 0;
+      await pumpComponent(
+        tester,
+        AppErrorState(
+          onRetry: () => retries++,
+          illustration: const AppLivingIllustration(
+            icon: Icons.error,
+            tone: AppTone.danger,
+          ),
+        ),
+        reduceMotion: true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AppLivingIllustration), findsOneWidget);
+      expect(find.byIcon(AppIcons.cloudOff.regular), findsNothing);
+      await tester.tap(find.text('Tentar de novo'));
+      expect(retries, 1);
+    });
+
+    testWidgets('should keep default icon without illustration', (
+      tester,
+    ) async {
+      await pumpComponent(tester, AppErrorState(onRetry: () {}));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppLivingIllustration), findsNothing);
+      expect(find.byIcon(AppIcons.cloudOff.regular), findsOneWidget);
+    });
+
     testWidgets('should scroll at 200% text in a short space', (tester) async {
       var taps = 0;
       await pumpComponent(

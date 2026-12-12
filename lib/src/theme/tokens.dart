@@ -46,6 +46,9 @@ abstract final class AppInsets {
 /// Fixed sizes that do not change between light and dark. Screen-specific sizes are added here too.
 abstract final class AppSizes {
   static const touchTarget = 48.0;
+
+  /// Illustration for empty and error states.
+  static const illustration = 112.0;
   static const borderThin = 1.0;
   static const borderFocus = 2.0;
 

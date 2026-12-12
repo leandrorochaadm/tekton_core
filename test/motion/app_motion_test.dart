@@ -148,4 +148,34 @@ void main() {
     expect(normal, motion.medium);
     expect(reduced, Duration.zero);
   });
+
+  group('AppMotion.ambient', () {
+    test('should default to 3 cycles of 2400 ms', () {
+      expect(motion.ambient, const Duration(milliseconds: 2400));
+      expect(motion.ambientCycles, 3);
+    });
+
+    test('should change only the ambient tokens in copyWith', () {
+      final copy = motion.copyWith(
+        ambient: const Duration(seconds: 1),
+        ambientCycles: 2,
+      );
+      expect(copy.ambient, const Duration(seconds: 1));
+      expect(copy.ambientCycles, 2);
+      expect(copy.celebration, motion.celebration);
+      expect(motion.copyWith().ambient, motion.ambient);
+      expect(motion.copyWith().ambientCycles, 3);
+    });
+
+    test('should switch to the other theme in lerp', () {
+      final other = motion.copyWith(
+        ambient: const Duration(seconds: 1),
+        ambientCycles: 2,
+      );
+      expect(motion.lerp(other, 0).ambient, motion.ambient);
+      expect(motion.lerp(other, 0).ambientCycles, 3);
+      expect(motion.lerp(other, 1).ambient, const Duration(seconds: 1));
+      expect(motion.lerp(other, 1).ambientCycles, 2);
+    });
+  });
 }

@@ -18,6 +18,8 @@ class AppMotion extends ThemeExtension<AppMotion> {
     this.medium = const Duration(milliseconds: 250),
     this.slow = const Duration(milliseconds: 400),
     this.celebration = const Duration(seconds: 3),
+    this.ambient = const Duration(milliseconds: 2400),
+    this.ambientCycles = 3,
     this.staggerInterval = const Duration(milliseconds: 40),
     this.staggerLimit = 8,
     this.enter = emphasizedCurve,
@@ -31,7 +33,7 @@ class AppMotion extends ThemeExtension<AppMotion> {
     this.pressRelease = Curves.easeOutBack,
     this.springSnappy = snappySpring,
     this.springGentle = gentleSpring,
-  });
+  }) : assert(ambientCycles >= 1);
 
   /// Strong ease-out: starts fast (instant response) and lands softly.
   static const Curve emphasizedCurve = Cubic(0.23, 1, 0.32, 1);
@@ -70,6 +72,13 @@ class AppMotion extends ThemeExtension<AppMotion> {
 
   /// Total duration of one celebration (confetti), played in several bursts.
   final Duration celebration;
+
+  /// Duration of one cycle of ambient motion (breathing, floating).
+  final Duration ambient;
+
+  /// How many [ambient] cycles play before the motion stops at rest (never an endless loop:
+  /// `pumpAndSettle` ends and the battery is spared).
+  final int ambientCycles;
 
   /// Delay between items of a staggered list entrance.
   final Duration staggerInterval;
@@ -118,6 +127,8 @@ class AppMotion extends ThemeExtension<AppMotion> {
     Duration? medium,
     Duration? slow,
     Duration? celebration,
+    Duration? ambient,
+    int? ambientCycles,
     Duration? staggerInterval,
     int? staggerLimit,
     Curve? enter,
@@ -139,6 +150,8 @@ class AppMotion extends ThemeExtension<AppMotion> {
         medium: medium ?? this.medium,
         slow: slow ?? this.slow,
         celebration: celebration ?? this.celebration,
+        ambient: ambient ?? this.ambient,
+        ambientCycles: ambientCycles ?? this.ambientCycles,
         staggerInterval: staggerInterval ?? this.staggerInterval,
         staggerLimit: staggerLimit ?? this.staggerLimit,
         enter: enter ?? this.enter,
