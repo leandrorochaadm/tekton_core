@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
+import '../motion/motion_test_utils.dart';
+
 void main() {
   late TextEditingController controller;
   late FocusNode focusNode;
@@ -982,5 +984,44 @@ void main() {
         },
       );
     }
+  });
+
+  group('AppTextField error effect', () {
+    Future<void> pump(WidgetTester tester, Widget child) =>
+        tester.pumpWidget(MaterialApp(home: Scaffold(body: child)));
+
+    testWidgets('should shake and vibrate when the error appears', (
+      tester,
+    ) async {
+      final haptics = recordHaptics(tester);
+      await pump(tester, const AppTextField(hintText: 'E-mail'));
+
+      await pump(
+        tester,
+        const AppTextField(hintText: 'E-mail', errorText: 'E-mail inválido'),
+      );
+
+      expect(tester.hasRunningAnimations, isTrue);
+      expect(haptics, ['HapticFeedbackType.heavyImpact']);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('should leave the shake to a form that already shakes', (
+      tester,
+    ) async {
+      final haptics = recordHaptics(tester);
+      Widget form(String? error) => ShakeOnError(
+            trigger: null,
+            child: AppTextField(hintText: 'E-mail', errorText: error),
+          );
+      await pump(tester, form(null));
+
+      await pump(tester, form('E-mail inválido'));
+
+      // Only the form's own ShakeOnError: the field adds none.
+      expect(find.byType(ShakeOnError), findsOneWidget);
+      expect(haptics, isEmpty);
+      await tester.pumpAndSettle();
+    });
   });
 }

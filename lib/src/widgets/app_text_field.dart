@@ -4,12 +4,19 @@ import 'package:flutter/services.dart';
 import '../formatters/unit_input_formatter.dart';
 import '../formatters/unit_spec.dart';
 import '../icons/app_icons.dart';
+import '../motion/app_haptic.dart';
+import '../motion/shake_on_error.dart';
 import '../theme/tokens.dart';
 
 /// Text field with a clear button, a floating label and a disabled state.
 ///
 /// Reacts to its own [controller]: the suffix toggles between the clear button
 /// (while there is text) and an optional chevron ([showSuffixIcon]).
+///
+/// When [errorText] appears or changes, the field shakes and vibrates
+/// ([AppHaptic.error]), unless the area around it (the whole form) already
+/// shakes ([ShakeOnError.isInside]). The error text itself slides in with the
+/// decorator's own animation.
 ///
 /// [focusNode] and [controller] are optional: when either is `null`, the widget
 /// creates its own and disposes it — never the one that came from outside.
@@ -505,7 +512,7 @@ class _AppTextFieldState extends State<AppTextField> {
         final Widget? suffix =
             clear ?? (widget.showSuffixIcon ? iconChevronRight : null);
 
-        return TextFormField(
+        final field = TextFormField(
           validator: widget.validator,
           controller: controller,
           enabled: widget.enabled && !isDisabled,
@@ -548,6 +555,12 @@ class _AppTextFieldState extends State<AppTextField> {
               widget.onChanged?.call(value);
             }
           },
+        );
+        if (ShakeOnError.isInside(context)) return field;
+        return ShakeOnError(
+          trigger: widget.errorText,
+          haptic: AppHaptic.error,
+          child: field,
         );
       },
     );

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../components/buttons.dart';
 import '../../components/selection.dart';
 import '../../motion/expand_reveal.dart';
+import '../../motion/app_haptic.dart';
 import '../../motion/shake_on_error.dart';
 import '../../theme/theme_context.dart';
 import '../../theme/tokens.dart';
@@ -300,6 +301,7 @@ class _AppSignUpScreenState<K extends Object>
       subtitle: texts.subtitle,
       body: ShakeOnError(
         trigger: _shakeCount,
+        haptic: AppHaptic.error,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,

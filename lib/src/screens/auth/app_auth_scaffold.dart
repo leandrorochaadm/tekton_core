@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../components/buttons.dart';
 import '../../icons/app_icons.dart';
-import '../../motion/reveal.dart';
+import '../../widgets/staggered_entrance.dart';
 import '../../theme/theme_context.dart';
 import '../../theme/tokens.dart';
 
@@ -14,7 +14,8 @@ import '../../theme/tokens.dart';
 /// The content is centered vertically, capped at [AppSizes.formMaxWidth], and scrolls when it does
 /// not fit. Order: [header], [logo], [title], [subtitle], [body], [footer]; a null item leaves no gap.
 /// The [logo] shrinks while the keyboard is open. With a [background], the content sits on a surface
-/// above a veiled image. The only entrance is a reveal of the logo (or of the title, without a logo).
+/// above a veiled image. Logo, title, subtitle, form and footer enter in cascade
+/// ([StaggeredEntrance]), once per visit.
 class AppAuthScaffold extends StatelessWidget {
   const AppAuthScaffold({
     super.key,
@@ -139,48 +140,56 @@ class AppAuthScaffold extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
       );
-      if (logo == null) titleText = Reveal(child: titleText);
     }
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (header != null) ...[
-          header,
-          const SizedBox(height: AppSpacing.s16),
-        ],
-        if (logo != null) ...[
-          Reveal(
-            child: AnimatedContainer(
-              height: keyboardOpen ? AppSizes.logoSmall : AppSizes.logoLarge,
-              duration: context.duration((m) => m.medium),
-              curve: context.motion.enter,
-              alignment: Alignment.center,
-              child: FittedBox(fit: BoxFit.contain, child: logo),
+    // Every part enters in cascade (logo, title, subtitle, form, footer), once per visit.
+    var order = 0;
+    Widget enter(Widget child) =>
+        StaggeredEntrance(index: order++, child: child);
+
+    return StaggerScope(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (header != null) ...[
+            enter(header),
+            const SizedBox(height: AppSpacing.s16),
+          ],
+          if (logo != null) ...[
+            enter(
+              AnimatedContainer(
+                height: keyboardOpen ? AppSizes.logoSmall : AppSizes.logoLarge,
+                duration: context.duration((m) => m.medium),
+                curve: context.motion.enter,
+                alignment: Alignment.center,
+                child: FittedBox(fit: BoxFit.contain, child: logo),
+              ),
             ),
-          ),
-          if (hasTitles) const SizedBox(height: AppSpacing.s24),
-        ],
-        if (titleText != null) titleText,
-        if (title != null && subtitle != null)
-          const SizedBox(height: AppSpacing.s8),
-        if (subtitle != null)
-          Text(
-            subtitle,
-            style: context.text.bodyMedium?.copyWith(
-              color: context.colors.onSurfaceVariant,
+            if (hasTitles) const SizedBox(height: AppSpacing.s24),
+          ],
+          if (titleText != null) enter(titleText),
+          if (title != null && subtitle != null)
+            const SizedBox(height: AppSpacing.s8),
+          if (subtitle != null)
+            enter(
+              Text(
+                subtitle,
+                style: context.text.bodyMedium?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
             ),
-            textAlign: TextAlign.center,
-          ),
-        if (logo != null || hasTitles) const SizedBox(height: AppSpacing.s24),
-        body,
-        if (footer != null) ...[
-          const SizedBox(height: AppSpacing.s16),
-          footer,
+          if (logo != null || hasTitles) const SizedBox(height: AppSpacing.s24),
+          enter(body),
+          if (footer != null) ...[
+            const SizedBox(height: AppSpacing.s16),
+            enter(footer),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

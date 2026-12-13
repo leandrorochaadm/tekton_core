@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
+import '../motion/motion_test_utils.dart';
+
 void main() {
   Future<void> pumpField(WidgetTester tester, Widget field) async {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: field)));
@@ -55,15 +57,41 @@ void main() {
       expect(find.byIcon(AppIcons.eyeOff.regular), findsNothing);
 
       await tester.tap(find.byTooltip('Mostrar senha'));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.byIcon(AppIcons.eyeOff.regular), findsOneWidget);
       expect(find.byIcon(AppIcons.eye.regular), findsNothing);
 
       await tester.tap(find.byTooltip('Esconder senha'));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.byIcon(AppIcons.eye.regular), findsOneWidget);
+    });
+
+    testWidgets('should morph the eye and tick once per tap', (tester) async {
+      final haptics = recordHaptics(tester);
+      await pumpField(tester, const AppPasswordField());
+
+      await tester.tap(find.byTooltip('Mostrar senha'));
+      await tester.pump();
+
+      expect(find.byType(IconSwap), findsOneWidget);
+      expect(tester.hasRunningAnimations, isTrue);
+      expect(haptics, ['HapticFeedbackType.selectionClick']);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('should shake and vibrate when the error appears', (
+      tester,
+    ) async {
+      final haptics = recordHaptics(tester);
+      await pumpField(tester, const AppPasswordField());
+
+      await pumpField(tester, const AppPasswordField(errorText: 'Senha curta'));
+
+      expect(tester.hasRunningAnimations, isTrue);
+      expect(haptics, ['HapticFeedbackType.heavyImpact']);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should use the given label, error and autofill hints',

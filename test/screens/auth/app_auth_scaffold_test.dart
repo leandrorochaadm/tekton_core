@@ -250,4 +250,35 @@ void main() {
 
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
+
+  testWidgets('should enter logo, title, subtitle, form and footer in cascade',
+      (tester) async {
+    await pumpScreen(
+      tester,
+      AppAuthScaffold(
+        logo: _logo,
+        title: 'Entrar',
+        subtitle: 'Use o seu e-mail',
+        body: _body(),
+        footer: _footer,
+      ),
+    );
+
+    expect(find.byType(StaggeredEntrance), findsNWidgets(5));
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('should show everything at once under reduce motion',
+      (tester) async {
+    await pumpScreen(
+      tester,
+      AppAuthScaffold(title: 'Entrar', body: _body(), footer: _footer),
+      reduceMotion: true,
+    );
+    await tester.pump();
+
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(find.text('Entrar'), findsOneWidget);
+  });
 }

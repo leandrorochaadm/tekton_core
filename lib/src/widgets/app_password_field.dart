@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../icons/app_icons.dart';
+import '../motion/app_haptic.dart';
+import '../motion/icon_swap.dart';
+import '../motion/shake_on_error.dart';
 import 'autofill_form_reset.dart';
 
 /// Password field with a show/hide eye button and autofill support.
 ///
-/// Starts hidden. The eye toggles the visibility and calls [resetAutofillForm]
-/// first, so the browser does not lock the field on the web. Put it inside an
+/// Starts hidden. The eye toggles the visibility (the icon morphs with [IconSwap]
+/// and a light haptic tick confirms it) and calls [resetAutofillForm] first, so
+/// the browser does not lock the field on the web. Put it inside an
 /// `AutofillGroup` together with the e-mail field so the password manager fills
 /// and saves both; when the submit fails, the screen calls [resetAutofillForm]
 /// too.
@@ -86,6 +90,7 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
 
   void _toggleVisibility() {
     resetAutofillForm();
+    AppHaptic.selection.play();
     setState(() => _obscured = !_obscured);
   }
 
@@ -111,7 +116,7 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    final field = TextFormField(
       controller: _controller,
       focusNode: _focusNode,
       style: widget.style,
@@ -133,12 +138,22 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
         suffixIcon: IconButton(
           key: widget.toggleKey,
           tooltip: _obscured ? 'Mostrar senha' : 'Esconder senha',
-          icon: Icon(
-            _obscured ? AppIcons.eye.regular : AppIcons.eyeOff.regular,
+          icon: IconSwap(
+            child: Icon(
+              _obscured ? AppIcons.eye.regular : AppIcons.eyeOff.regular,
+              key: ValueKey(_obscured),
+            ),
           ),
           onPressed: widget.enabled ? _toggleVisibility : null,
         ),
       ),
+    );
+    // Same as AppTextField: shakes when [errorText] appears, unless the form around already does.
+    if (ShakeOnError.isInside(context)) return field;
+    return ShakeOnError(
+      trigger: widget.errorText,
+      haptic: AppHaptic.error,
+      child: field,
     );
   }
 }

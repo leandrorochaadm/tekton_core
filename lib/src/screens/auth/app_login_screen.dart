@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../components/buttons.dart';
 import '../../motion/expand_reveal.dart';
+import '../../motion/app_haptic.dart';
 import '../../motion/shake_on_error.dart';
 import '../../theme/theme_context.dart';
 import '../../theme/tokens.dart';
@@ -167,6 +168,7 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
       subtitle: texts.subtitle,
       body: ShakeOnError(
         trigger: _failureCount,
+        haptic: AppHaptic.error,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
