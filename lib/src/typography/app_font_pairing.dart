@@ -89,6 +89,14 @@ final class AppFontPairing {
     numbers: AppFontFamily.ibmPlexMono,
   );
 
+  /// Rubik throughout: one friendly, sturdy sans for everything.
+  ///
+  /// Practical everyday apps with personality: mobility, habits and personal finance.
+  static const AppFontPairing lively = AppFontPairing(
+    heading: AppFontFamily.rubik,
+    body: AppFontFamily.rubik,
+  );
+
   /// Every curated pairing, for pickers and tests.
   static const List<AppFontPairing> values = [
     technical,
@@ -99,5 +107,6 @@ final class AppFontPairing {
     friendly,
     expressive,
     institutional,
+    lively,
   ];
 }

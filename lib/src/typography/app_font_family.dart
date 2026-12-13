@@ -77,6 +77,12 @@ enum AppFontFamily {
   /// and dense tables.
   besley('Besley', isSerif: true, isMonospace: false, hasTabularFigures: true),
 
+  /// Friendly sans with slightly rounded corners and sturdy figures.
+  ///
+  /// Best for: practical everyday apps with personality (mobility, habits, personal finance). Avoid for:
+  /// long-form reading or anything that should feel literary or formal.
+  rubik('Rubik', isSerif: false, isMonospace: false, hasTabularFigures: true),
+
   /// Expressive grotesk with ink traps and quirky details (display optical size).
   ///
   /// Best for: headlines in editorial, creative and consumer products with personality. Avoid for:

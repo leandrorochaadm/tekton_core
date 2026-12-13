@@ -63,6 +63,12 @@ Delight no estilo Duolingo: o padrão do movimento passa a ser brincalhão. Muda
 - `showAppConfirmDialog(holdLabel:)`: o confirmar vira `HoldToConfirm` (segure para confirmar), no Material e no
   Cupertino; o leitor de tela lê o `confirmLabel`. Com `onConfirm`, a falha aparece no diálogo e o conteúdo treme.
 
+**Tipografia**
+- `AppFontFamily.rubik`: sans arredondada e amigável, com números tabulares (`tnum`), nos pesos 400, 500 e 600
+  (latino e latino estendido, SIL OFL).
+- `AppFontPairing.lively`: Rubik do título ao corpo, para apps práticos com personalidade. Entra em
+  `AppFontPairing.values`.
+
 **Correções**
 - `AppNavigationBar` não agenda mais um quadro à toa a cada reconstrução sem mudança de aba (por exemplo, quando
   o selo muda); com "reduzir movimento" ligado, a tela fica parada de verdade.
