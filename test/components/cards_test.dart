@@ -135,6 +135,33 @@ void main() {
   });
 
   group('AppMediaCard', () {
+    testWidgets('should zoom the photo slowly and lean when tappable', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        AppMediaCard(image: image, title: 'Praia', onTap: () {}),
+      );
+      expect(find.byType(KenBurns), findsOneWidget);
+      expect(find.byType(TiltOnTouch), findsOneWidget);
+      expect(find.byType(PressScale), findsOneWidget);
+    });
+
+    testWidgets('should keep a hero photo still and not lean without tap', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        AppMediaCard(
+          image: image,
+          title: 'Praia',
+          heroTag: HeroScope.list.tagFor(1),
+        ),
+      );
+      expect(find.byType(KenBurns), findsNothing);
+      expect(find.byType(TiltOnTouch), findsNothing);
+    });
+
     testWidgets('should nest the image radius and carry the hero tag', (
       tester,
     ) async {

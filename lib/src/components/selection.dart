@@ -2,9 +2,10 @@ import '../icons/app_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../motion/app_haptic.dart';
 
 import '../motion/icon_swap.dart';
+import '../motion/press_scale.dart';
 import '../theme/theme_context.dart';
 import '../widgets/app_text_field.dart';
 import 'list_tiles.dart';
@@ -23,7 +24,8 @@ ChipAnimationStyle _chipAnimation(BuildContext context) {
   );
 }
 
-/// A compact action ("Filtrar", "Adicionar etiqueta") with an optional leading icon.
+/// A compact action ("Filtrar", "Adicionar etiqueta") with an optional leading icon. Squashes like
+/// jelly while pressed and vibrates lightly on each tap.
 class AppChip extends StatelessWidget {
   const AppChip({
     super.key,
@@ -37,16 +39,20 @@ class AppChip extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => ActionChip(
-        label: Text(label),
-        avatar: icon == null ? null : Icon(icon),
-        onPressed: onPressed,
-        chipAnimationStyle: _chipAnimation(context),
+  Widget build(BuildContext context) => PressScale(
+        enabled: onPressed != null,
+        style: context.motion.buttonPress,
+        child: ActionChip(
+          label: Text(label),
+          avatar: icon == null ? null : Icon(icon),
+          onPressed: onPressed,
+          chipAnimationStyle: _chipAnimation(context),
+        ),
       );
 }
 
-/// A filter that is on or off. Turning it on slides a check in before the label; a light
-/// haptic tick confirms each change. Screen readers hear the selected state.
+/// A filter that is on or off. Turning it on slides a check in before the label; it squashes
+/// while pressed and a light haptic tick confirms each change. Screen readers hear the selected state.
 class AppFilterChip extends StatelessWidget {
   const AppFilterChip({
     super.key,
@@ -62,17 +68,23 @@ class AppFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onSelected = this.onSelected;
-    return FilterChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: true,
-      chipAnimationStyle: _chipAnimation(context),
-      onSelected: onSelected == null
-          ? null
-          : (value) {
-              HapticFeedback.selectionClick();
-              onSelected(value);
-            },
+    return PressScale(
+      enabled: onSelected != null,
+      // The selection tick below is this chip's only haptic.
+      haptic: false,
+      style: context.motion.buttonPress,
+      child: FilterChip(
+        label: Text(label),
+        selected: selected,
+        showCheckmark: true,
+        chipAnimationStyle: _chipAnimation(context),
+        onSelected: onSelected == null
+            ? null
+            : (value) {
+                AppHaptic.selection.play();
+                onSelected(value);
+              },
+      ),
     );
   }
 }
@@ -101,7 +113,7 @@ class AppSwitchTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final onChanged = this.onChanged;
     void change(bool next) {
-      HapticFeedback.selectionClick();
+      AppHaptic.selection.play();
       onChanged?.call(next);
     }
 
@@ -122,7 +134,8 @@ class AppSwitchTile extends StatelessWidget {
   }
 }
 
-/// The platform check box with a light haptic tick on each change.
+/// The platform check box: it shrinks while pressed, springs back and gives a light haptic tick on
+/// each change.
 class AppCheckbox extends StatelessWidget {
   const AppCheckbox({
     super.key,
@@ -140,15 +153,20 @@ class AppCheckbox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onChanged = this.onChanged;
-    return Checkbox.adaptive(
-      value: value,
-      semanticLabel: semanticLabel,
-      onChanged: onChanged == null
-          ? null
-          : (next) {
-              HapticFeedback.selectionClick();
-              onChanged(next ?? false);
-            },
+    return PressScale(
+      enabled: onChanged != null,
+      // The selection tick below is this box's only haptic.
+      haptic: false,
+      child: Checkbox.adaptive(
+        value: value,
+        semanticLabel: semanticLabel,
+        onChanged: onChanged == null
+            ? null
+            : (next) {
+                AppHaptic.selection.play();
+                onChanged(next ?? false);
+              },
+      ),
     );
   }
 }

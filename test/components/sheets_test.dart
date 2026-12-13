@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
+import '../motion/motion_test_utils.dart' show recordHaptics;
 import 'component_test_utils.dart';
 
 void main() {
@@ -195,6 +196,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final haptics = recordHaptics(tester);
       await tester.tap(find.text('Apagar'));
       await tester.pumpAndSettle();
       expect(find.text('Apagar a despesa?'), findsOneWidget);
@@ -202,6 +204,14 @@ void main() {
         find.text('Não foi possível concluir. Tente de novo.'),
         findsOneWidget,
       );
+      expect(
+        find.ancestor(
+          of: find.text('Não foi possível concluir. Tente de novo.'),
+          matching: find.byType(Reveal),
+        ),
+        findsOneWidget,
+      );
+      expect(haptics, contains('HapticFeedbackType.heavyImpact'));
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
     });

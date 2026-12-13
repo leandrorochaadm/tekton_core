@@ -4,7 +4,9 @@ import '../craft/app_shadows.dart';
 import '../craft/image_outline.dart';
 import '../craft/nested_surface.dart';
 import '../motion/animated_count.dart';
+import '../motion/ken_burns.dart';
 import '../motion/press_scale.dart';
+import '../motion/tilt_on_touch.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens.dart';
 import 'list_tiles.dart';
@@ -168,7 +170,11 @@ class AppStatCard extends StatelessWidget {
 /// An image card: the picture inset by 8 with the concentric radius and an [ImageOutline], then
 /// a title and subtitle.
 ///
-/// Pass [heroTag] (e.g. `HeroScope.list.tagFor(id)`) to fly the image to the detail screen.
+/// Alive by default: the picture slowly comes closer once ([KenBurns]) and, when tappable, the card
+/// leans toward the finger ([TiltOnTouch]) and shrinks with a spring ([PressScale]).
+///
+/// Pass [heroTag] (e.g. `HeroScope.list.tagFor(id)`) to fly the image to the detail screen. With a
+/// hero the picture stays still, so it lands on the detail screen without a jump in size.
 class AppMediaCard extends StatelessWidget {
   const AppMediaCard({
     super.key,
@@ -200,7 +206,10 @@ class AppMediaCard extends StatelessWidget {
       builder: (context, inner) {
         Widget picture = ImageOutline(
           radius: inner,
-          child: AspectRatio(aspectRatio: aspectRatio, child: image),
+          child: AspectRatio(
+            aspectRatio: aspectRatio,
+            child: heroTag == null ? KenBurns(child: image) : image,
+          ),
         );
         if (heroTag != null) picture = Hero(tag: heroTag!, child: picture);
         return Column(
@@ -237,6 +246,9 @@ class AppMediaCard extends StatelessWidget {
         );
       },
     );
-    return _pressable(child: card, onTap: onTap);
+    return _pressable(
+      child: onTap == null ? card : TiltOnTouch(child: card),
+      onTap: onTap,
+    );
   }
 }

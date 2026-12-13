@@ -2,6 +2,9 @@ import '../icons/app_icons.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../motion/app_haptic.dart';
+import '../motion/reveal.dart';
+import '../motion/shake_on_error.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
@@ -189,6 +192,9 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
   bool _busy = false;
   String? _error;
 
+  /// Failed confirms on iOS, where the platform action has no shake of its own: each one shakes the text.
+  int _cupertinoFailures = 0;
+
   void _close(bool confirmed) {
     if (mounted) Navigator.of(context).pop(confirmed);
   }
@@ -220,6 +226,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
       _close(true);
     } catch (error, stackTrace) {
       _showError(error, stackTrace);
+      if (mounted) setState(() => _cupertinoFailures++);
     }
   }
 
@@ -234,11 +241,14 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
       children: [
         if (message != null) Text(message),
         if (error != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              error,
-              style: TextStyle(color: context.colors.error),
+          // Rises in each time it appears; the confirm button already shakes and vibrates.
+          Reveal(
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                error,
+                style: TextStyle(color: context.colors.error),
+              ),
             ),
           ),
       ],
@@ -247,7 +257,11 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
     if (context.isCupertino) {
       dialog = CupertinoAlertDialog(
         title: Text(widget.title),
-        content: content,
+        content: ShakeOnError(
+          trigger: _cupertinoFailures == 0 ? null : _cupertinoFailures,
+          haptic: AppHaptic.error,
+          child: content,
+        ),
         actions: [
           CupertinoDialogAction(
             onPressed: _busy ? null : () => _close(false),

@@ -1,7 +1,7 @@
 import '../icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:flutter/services.dart';
+import '../motion/app_haptic.dart';
 
 import '../craft/tabular_text.dart';
 import '../motion/animated_count.dart';
@@ -50,7 +50,7 @@ class AppListTile extends StatelessWidget {
   final bool dense;
 
   /// Light haptic tick of the press on tap. Turn it off when [onTap] gives its own haptic, so one
-  /// tap vibrates once (selection rows tick with [HapticFeedback.selectionClick]).
+  /// tap vibrates once (selection rows tick with [AppHaptic.selection]).
   final bool haptic;
 
   @override
@@ -311,7 +311,7 @@ class _AppSwipeTileState extends State<AppSwipeTile> {
 
   void _onUpdate(DismissUpdateDetails details) {
     if (details.reached && !details.previousReached) {
-      HapticFeedback.mediumImpact();
+      AppHaptic.selection.play();
     }
     if (details.reached != _reached) {
       setState(() => _reached = details.reached);
@@ -530,7 +530,7 @@ class AppSelectableTile extends StatelessWidget {
               ? null
               : () {
                   if (radio && selected) return;
-                  HapticFeedback.selectionClick();
+                  AppHaptic.selection.play();
                   onChanged(!selected);
                 },
           trailing: _SelectionMark(selected: selected, radio: radio),

@@ -1,6 +1,6 @@
 import '../icons/app_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../motion/app_haptic.dart';
 
 import '../craft/tabular_text.dart';
 import '../motion/icon_swap.dart';
@@ -336,7 +336,7 @@ class _AppStateIconState extends State<AppStateIcon>
           animationDuration: context.duration((m) => m.fast),
         ),
         onPressed: () {
-          HapticFeedback.selectionClick();
+          AppHaptic.selection.play();
           onChanged(!widget.selected);
         },
         icon: icon,

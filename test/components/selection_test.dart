@@ -125,6 +125,46 @@ void main() {
     }
   });
 
+  group('press effect', () {
+    testWidgets('should squash the action chip and tick on tap', (
+      tester,
+    ) async {
+      final haptics = recordHaptics(tester);
+      await pumpComponent(
+        tester,
+        AppChip(label: 'Filtrar', onPressed: () {}),
+      );
+      expect(find.byType(PressScale), findsOneWidget);
+
+      await tester.tap(find.text('Filtrar'));
+      await tester.pumpAndSettle();
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
+    });
+
+    testWidgets('should press the filter chip and the check box', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        Column(
+          children: [
+            AppFilterChip(label: 'Pago', selected: false, onSelected: (_) {}),
+            AppCheckbox(value: false, onChanged: (_) {}),
+          ],
+        ),
+      );
+      expect(find.byType(PressScale), findsNWidgets(2));
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(Checkbox)),
+      );
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(tester.hasRunningAnimations, isTrue);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('AppCheckbox', () {
     testWidgets('should pass the new value', (tester) async {
       bool? next;

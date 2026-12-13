@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../motion/app_haptic.dart';
 import '../motion/icon_swap.dart';
@@ -289,8 +288,10 @@ class _AppButtonState extends State<AppButton> {
     }
     return ShakeOnError(
       trigger: widget.errorTrigger,
+      haptic: AppHaptic.error,
       child: ShakeOnError(
         trigger: _failures == 0 ? null : _failures,
+        haptic: AppHaptic.error,
         child: PressScale(
           enabled: enabled && idle,
           style: widget.press ?? context.motion.buttonPress,
@@ -765,7 +766,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
 
   void _select(T option) {
     if (option == selected) return;
-    HapticFeedback.selectionClick();
+    AppHaptic.selection.play();
     onChanged(option);
   }
 
