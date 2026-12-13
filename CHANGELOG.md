@@ -44,6 +44,10 @@ Delight no estilo Duolingo: o padrão do movimento passa a ser brincalhão. Muda
 - `AnimatedProgressRing`: anel de meta que enche do valor antigo ao novo.
 - `AppStepIndicator`: pontos de passos; o atual alonga.
 
+**Correções**
+- `AppNavigationBar` não agenda mais um quadro à toa a cada reconstrução sem mudança de aba (por exemplo, quando
+  o selo muda); com "reduzir movimento" ligado, a tela fica parada de verdade.
+
 ## 0.9.0
 
 Máximo de efeitos: o toque fica mais vivo e as seções podem entrar ao rolar. Muda o comportamento padrão.

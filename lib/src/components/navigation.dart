@@ -145,7 +145,9 @@ class _AppNavigationBarState extends State<AppNavigationBar>
           _slide.velocity,
         ),
       );
-    } else if (tabChanged || !_slide.isAnimating) {
+    } else if ((tabChanged || !_slide.isAnimating) &&
+        _slide.value != center.dx) {
+      // Setting the same value still notifies listeners and schedules a frame.
       _slide.value = center.dx;
     }
     _placedIndex = widget.selectedIndex;

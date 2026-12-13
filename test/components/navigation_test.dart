@@ -264,4 +264,39 @@ void main() {
     );
     expect(maxIconScale(tester, Icons.person), moreOrLessEquals(1));
   });
+
+  testWidgets('should not schedule a frame when a badge changes without moving',
+      (
+    tester,
+  ) async {
+    await pumpComponent(
+      tester,
+      const SizedBox.shrink(),
+      bottomNavigationBar: bar(0, (_) {}),
+      reduceMotion: true,
+    );
+    await tester.pump();
+    await pumpComponent(
+      tester,
+      const SizedBox.shrink(),
+      bottomNavigationBar: AppNavigationBar(
+        destinations: [
+          destinations[0],
+          const AppNavDestination(
+            icon: Icons.receipt_long_outlined,
+            selectedIcon: Icons.receipt_long,
+            label: 'Contas',
+            badgeCount: 27,
+          ),
+          destinations[2],
+        ],
+        selectedIndex: 0,
+        onSelected: (_) {},
+      ),
+      reduceMotion: true,
+    );
+
+    expect(find.text('27'), findsWidgets);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
 }
