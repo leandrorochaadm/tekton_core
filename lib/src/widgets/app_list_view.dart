@@ -9,6 +9,11 @@ import 'staggered_entrance.dart';
 /// filter change show in place, so a list of a thousand items costs the same as one of ten. Under reduce
 /// motion every item shows at once. Use it for every list of items; a `ListView(children:)` that only
 /// scrolls a form stays a plain `ListView`.
+///
+/// For "load more" lists, pass [appendedFrom] with the first index of the page just appended: that page
+/// enters in cascade (from its own first item) while the rows above stay still. The key of each widget
+/// returned by [itemBuilder] is kept on the row wrapper, so [findItemIndexCallback] and per-item
+/// `ValueKey`s still find a row (and keep its state) when it moves.
 class AppListView extends StatelessWidget {
   const AppListView.builder({
     super.key,
@@ -24,6 +29,8 @@ class AppListView extends StatelessWidget {
     this.cacheExtent,
     this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
     this.stagger = true,
+    this.findItemIndexCallback,
+    this.appendedFrom,
   }) : separatorBuilder = null;
 
   const AppListView.separated({
@@ -41,6 +48,8 @@ class AppListView extends StatelessWidget {
     this.cacheExtent,
     this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
     this.stagger = true,
+    this.findItemIndexCallback,
+    this.appendedFrom,
   });
 
   final int itemCount;
@@ -61,11 +70,30 @@ class AppListView extends StatelessWidget {
   /// False turns the cascade off for this list (the list still works as a plain one).
   final bool stagger;
 
-  Widget _item(BuildContext context, int index) => StaggeredEntrance(
-        index: index,
-        enabled: stagger,
-        child: itemBuilder(context, index),
-      );
+  /// Finds the item index of a keyed row after the list changes, so the row keeps its state when it
+  /// moves. Returns item indices (separators excluded) in both constructors.
+  final ChildIndexGetter? findItemIndexCallback;
+
+  /// Index where the page just appended starts. Items from it on enter in cascade (counted from it) in the
+  /// frame where this value changes; items before it stay still. Null keeps the first-load-only cascade.
+  final int? appendedFrom;
+
+  StaggeredEntrance _entrance(int index, Widget child) {
+    final from = appendedFrom;
+    final appended = from != null && index >= from;
+    final key = child.key;
+    return StaggeredEntrance(
+      // The list finds a row by the key of its top widget. A GlobalKey cannot be used twice (and keeps the
+      // row's state by itself), so only local keys are copied.
+      key: key is LocalKey ? key : null,
+      index: appended ? index - from : index,
+      enabled: stagger && (from == null || appended),
+      child: child,
+    );
+  }
+
+  Widget _item(BuildContext context, int index) =>
+      _entrance(index, itemBuilder(context, index));
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +102,7 @@ class AppListView extends StatelessWidget {
         ? ListView.builder(
             itemCount: itemCount,
             itemBuilder: _item,
+            findChildIndexCallback: findItemIndexCallback,
             controller: controller,
             padding: padding,
             physics: physics,
@@ -87,11 +116,9 @@ class AppListView extends StatelessWidget {
         : ListView.separated(
             itemCount: itemCount,
             itemBuilder: _item,
-            separatorBuilder: (context, index) => StaggeredEntrance(
-              index: index,
-              enabled: stagger,
-              child: separator(context, index),
-            ),
+            separatorBuilder: (context, index) =>
+                _entrance(index, separator(context, index)),
+            findItemIndexCallback: findItemIndexCallback,
             controller: controller,
             padding: padding,
             physics: physics,
@@ -102,7 +129,7 @@ class AppListView extends StatelessWidget {
             cacheExtent: cacheExtent,
             keyboardDismissBehavior: keyboardDismissBehavior,
           );
-    return StaggerScope(child: list);
+    return StaggerScope(replay: appendedFrom, child: list);
   }
 }
 

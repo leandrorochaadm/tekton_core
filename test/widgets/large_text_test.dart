@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
+
+import '../components/component_test_utils.dart';
+import '../motion/motion_test_utils.dart';
+import '../screens/screen_test_utils.dart' as screens;
 
 enum _Size { small, large }
 
@@ -76,5 +81,176 @@ void main() {
     );
     final text = tester.widget<Text>(find.text('Pedido confirmado'));
     expect(text.textScaler!.scale(10), 15);
+  });
+
+  group('ChoicePicker keys, empty selection and haptics', () {
+    String label(_Size s) => switch (s) {
+          _Size.small => 'Pequena',
+          _Size.large => 'Grande',
+        };
+    Key keyOf(_Size s) => ValueKey('size-${s.name}');
+
+    Widget keyed({
+      _Size? selected = _Size.small,
+      ValueChanged<_Size>? onChanged,
+    }) =>
+        ChoicePicker<_Size>(
+          options: _Size.values,
+          selected: selected,
+          labelOf: label,
+          keyOf: keyOf,
+          onChanged: onChanged ?? (_) {},
+        );
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('should key each option at normal and large text ($scale)',
+          (tester) async {
+        _Size? picked;
+        await pumpComponent(
+          tester,
+          keyed(onChanged: (s) => picked = s),
+          textScale: scale,
+        );
+        expect(find.byKey(keyOf(_Size.small)), findsOneWidget);
+        expect(find.byKey(keyOf(_Size.large)), findsOneWidget);
+        if (scale == 2) {
+          expect(
+            tester.widget(find.byKey(keyOf(_Size.large))),
+            isA<ChoiceChip>(),
+          );
+        } else {
+          expect(
+            find.ancestor(
+              of: find.byKey(keyOf(_Size.large)),
+              matching: find.byType(SegmentedButton<_Size>),
+            ),
+            findsOneWidget,
+          );
+        }
+        await tester.tap(find.byKey(keyOf(_Size.large)));
+        expect(picked, _Size.large);
+      });
+
+      testWidgets(
+          'should start with no option selected when selected is null ($scale)',
+          (tester) async {
+        _Size? picked;
+        await pumpComponent(
+          tester,
+          keyed(selected: null, onChanged: (s) => picked = s),
+          textScale: scale,
+        );
+        if (scale == 2) {
+          final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
+          expect(chips.where((chip) => chip.selected), isEmpty);
+        } else {
+          final button = tester.widget<SegmentedButton<_Size>>(
+            find.byType(SegmentedButton<_Size>),
+          );
+          expect(button.selected, isEmpty);
+          expect(button.emptySelectionAllowed, isTrue);
+        }
+        await tester.tap(find.text('Grande'));
+        expect(picked, _Size.large);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('should play selection haptic when a chip changes',
+        (tester) async {
+      final haptics = recordHaptics(tester);
+      final picked = <_Size>[];
+      await pumpComponent(tester, keyed(onChanged: picked.add), textScale: 2);
+      await tester.tap(find.text('Grande'));
+      expect(haptics, ['HapticFeedbackType.selectionClick']);
+
+      await tester.tap(find.text('Pequena'));
+      expect(
+        haptics,
+        hasLength(1),
+        reason: 'the selected option is not a change',
+      );
+      expect(picked, [_Size.large, _Size.small]);
+    });
+
+    testWidgets('should play selection haptic when a segment changes',
+        (tester) async {
+      final haptics = recordHaptics(tester);
+      await pumpComponent(tester, keyed());
+      await tester.tap(find.text('Grande'));
+      await tester.pumpAndSettle();
+      expect(haptics, ['HapticFeedbackType.selectionClick']);
+    });
+
+    testWidgets('should render in light and dark at text scale 1 and 2',
+        (tester) async {
+      await expectRendersEverywhere(tester, () => keyed(selected: null));
+    });
+
+    Future<void> swapUnderReduceMotion(
+      WidgetTester tester,
+      double scale,
+    ) async {
+      await pumpComponent(
+        tester,
+        keyed(),
+        textScale: scale,
+        reduceMotion: true,
+      );
+      await tester.pumpAndSettle();
+      await pumpComponent(
+        tester,
+        keyed(selected: _Size.large),
+        textScale: scale,
+        reduceMotion: true,
+      );
+    }
+
+    testWidgets('should settle the segments at once under reduce motion',
+        (tester) async {
+      await swapUnderReduceMotion(tester, 1);
+      await expectSettledAtOnce(tester);
+    });
+
+    testWidgets('should mark the chip at once under reduce motion',
+        (tester) async {
+      await swapUnderReduceMotion(tester, 2);
+      await tester.pump();
+      final large = tester.widget<ChoiceChip>(find.byKey(keyOf(_Size.large)));
+      expect(large.selected, isTrue);
+      // The select and checkmark animations are off. Only the chip's own Material keeps a fixed 75 ms
+      // color fade that Flutter does not let us turn off (no movement).
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('should take the selected color from the theme ($scale)',
+          (tester) async {
+        final seen = <Color?>{};
+        for (final palette in [
+          screens.altPalette,
+          TektonPalette.financialSober,
+        ]) {
+          await screens.pumpScreen(
+            tester,
+            Scaffold(body: keyed()),
+            palette: palette,
+            textScale: scale,
+          );
+          await tester.pumpAndSettle();
+          final colors = AppTheme.lightOf(palette).colorScheme;
+          final painted = tester
+              .renderObject<RenderParagraph>(find.text('Pequena'))
+              .text
+              .style
+              ?.color;
+          expect(painted, colors.onSecondaryContainer);
+          seen.add(painted);
+        }
+        expect(seen, hasLength(2), reason: 'the color follows the palette');
+      });
+    }
   });
 }

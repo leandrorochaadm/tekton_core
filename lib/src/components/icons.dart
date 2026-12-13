@@ -36,31 +36,42 @@ Color appIconRoleColor(BuildContext context, AppIconRole role) {
   };
 }
 
-/// An icon sized by the tokens and colored by a text role.
+/// An icon sized by the tokens and colored by a text role, or by an [AppTone] when [tone] is given.
 ///
-/// Decorative by default (hidden from screen readers); pass [semanticLabel] when the icon alone
-/// carries meaning.
+/// Changing [icon] cross-fades the old icon into the new one ([IconSwap]: scale 0.25 -> 1, blur -> 0);
+/// under reduce motion the new icon shows at once. Decorative by default (hidden from screen readers);
+/// pass [semanticLabel] when the icon alone carries meaning.
 class AppIcon extends StatelessWidget {
   const AppIcon(
     this.icon, {
     super.key,
     this.size = AppIconSize.medium,
     this.role = AppIconRole.secondary,
+    this.tone,
     this.semanticLabel,
   });
 
   final IconData icon;
   final AppIconSize size;
   final AppIconRole role;
+
+  /// Status color for the icon; when present it wins over [role] (color = the tone's accent).
+  final AppTone? tone;
   final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
-    final result = Icon(
-      icon,
-      size: size.value,
-      color: appIconRoleColor(context, role),
-      semanticLabel: semanticLabel,
+    final tone = this.tone;
+    final result = IconSwap(
+      child: Icon(
+        icon,
+        key: ValueKey(icon),
+        size: size.value,
+        color: tone == null
+            ? appIconRoleColor(context, role)
+            : context.tone(tone).accent,
+        semanticLabel: semanticLabel,
+      ),
     );
     return semanticLabel == null ? ExcludeSemantics(child: result) : result;
   }

@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
 import '../motion/motion_test_utils.dart';
+import '../screens/screen_test_utils.dart' as screens;
 import 'component_test_utils.dart';
 
 enum _Period { day, week, month }
@@ -715,6 +717,90 @@ void main() {
       );
       expect(find.byType(ChoiceChip), findsNWidgets(3));
       expect(tester.takeException(), isNull);
+    });
+
+    group('keyOf and haptics', () {
+      Key keyOf(_Period p) => ValueKey('period-${p.name}');
+
+      Widget keyed(_Period selected, ValueChanged<_Period> onChanged) =>
+          AppSegmentedControl<_Period>(
+            options: _Period.values,
+            selected: selected,
+            labelOf: (p) => p.name,
+            keyOf: keyOf,
+            onChanged: onChanged,
+          );
+
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('should key each segment ($scale)', (tester) async {
+          _Period? picked;
+          await pumpComponent(
+            tester,
+            keyed(_Period.day, (p) => picked = p),
+            textScale: scale,
+          );
+          for (final period in _Period.values) {
+            expect(find.byKey(keyOf(period)), findsOneWidget);
+          }
+          expect(
+            find.descendant(
+              of: find.byKey(keyOf(_Period.week)),
+              matching: find.text('week'),
+            ),
+            findsOneWidget,
+          );
+          await tester.tap(find.byKey(keyOf(_Period.week)));
+          expect(picked, _Period.week);
+        });
+
+        testWidgets('should vibrate once per change ($scale)', (tester) async {
+          final haptics = recordHaptics(tester);
+          final picked = <_Period>[];
+          await pumpComponent(
+            tester,
+            keyed(_Period.day, picked.add),
+            textScale: scale,
+          );
+          await tester.tap(find.text('month'));
+          await tester.tap(find.text('day'));
+          await tester.pumpAndSettle();
+          expect(haptics, ['HapticFeedbackType.selectionClick']);
+          expect(picked, [_Period.month]);
+        });
+      }
+
+      testWidgets('should render keyed segments everywhere', (tester) async {
+        await expectRendersEverywhere(
+          tester,
+          () => keyed(_Period.week, (_) {}),
+        );
+      });
+
+      testWidgets('should take the label colors from the theme',
+          (tester) async {
+        final seen = <Color?>{};
+        for (final palette in [
+          screens.altPalette,
+          TektonPalette.financialSober,
+        ]) {
+          await screens.pumpScreen(
+            tester,
+            Scaffold(body: keyed(_Period.week, (_) {})),
+            palette: palette,
+          );
+          await tester.pumpAndSettle();
+          Color? colorOf(String text) => tester
+              .renderObject<RenderParagraph>(find.text(text))
+              .text
+              .style
+              ?.color;
+          final colors = AppTheme.lightOf(palette).colorScheme;
+          expect(colorOf('week'), colors.onSurface);
+          expect(colorOf('day'), colors.onSurfaceVariant);
+          seen.add(colorOf('week'));
+        }
+        expect(seen, hasLength(2), reason: 'the color follows the palette');
+      });
     });
   });
 }

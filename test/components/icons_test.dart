@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
+import '../motion/motion_test_utils.dart';
+import '../screens/screen_test_utils.dart';
 import 'component_test_utils.dart';
 
 void main() {
@@ -11,6 +13,8 @@ void main() {
         children: [
           for (final size in AppIconSize.values)
             AppIcon(Icons.home_outlined, size: size),
+          for (final tone in AppTone.values)
+            AppIcon(Icons.check_circle_outline, tone: tone),
           const AppBadgeIcon(count: 7, child: Icon(Icons.mail_outline)),
           const AppBadgeIcon(showDot: true, child: Icon(Icons.mail_outline)),
           for (final tone in AppTone.values)
@@ -42,6 +46,105 @@ void main() {
       final icon = tester.widget<Icon>(find.byType(Icon));
       expect(icon.size, AppSizes.iconLarge);
       expect(icon.color, AppTheme.light.colorScheme.onSurface);
+    });
+
+    Color toneAccent(WidgetTester tester, AppTone tone) =>
+        tester.element(find.byType(AppIcon)).tone(tone).accent;
+
+    testWidgets('should use the tone accent when tone is given', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        const AppIcon(Icons.check_circle_outline, tone: AppTone.success),
+      );
+      final icon = tester.widget<Icon>(find.byType(Icon));
+      expect(icon.color, toneAccent(tester, AppTone.success));
+      expect(icon.color, AppTheme.light.extension<AppStatusColors>()!.success);
+    });
+
+    testWidgets('should prefer tone over role', (tester) async {
+      await pumpComponent(
+        tester,
+        const AppIcon(
+          Icons.warning_outlined,
+          role: AppIconRole.primary,
+          tone: AppTone.danger,
+        ),
+      );
+      final icon = tester.widget<Icon>(find.byType(Icon));
+      expect(icon.color, toneAccent(tester, AppTone.danger));
+      expect(icon.color, isNot(AppTheme.light.colorScheme.onSurface));
+    });
+
+    testWidgets('should cross-fade when the icon changes', (tester) async {
+      final haptics = recordHaptics(tester);
+      await pumpComponent(tester, const AppIcon(Icons.copy));
+      await pumpComponent(tester, const AppIcon(Icons.check));
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(find.byIcon(Icons.copy), findsOneWidget, reason: 'leaving');
+      expect(find.byIcon(Icons.check), findsOneWidget, reason: 'entering');
+      expect(tester.hasRunningAnimations, isTrue);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.copy), findsNothing);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(haptics, isEmpty, reason: 'an icon swap never vibrates');
+    });
+
+    testWidgets('should swap at once under reduce motion', (tester) async {
+      await pumpComponent(
+        tester,
+        const AppIcon(Icons.copy),
+        reduceMotion: true,
+      );
+      await pumpComponent(
+        tester,
+        const AppIcon(Icons.check),
+        reduceMotion: true,
+      );
+      await expectSettledAtOnce(tester);
+      expect(find.byIcon(Icons.copy), findsNothing);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+    });
+
+    testWidgets('should keep the icon hidden from screen readers by default', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        const Column(
+          children: [
+            AppIcon(Icons.home_outlined, tone: AppTone.info),
+            AppIcon(Icons.check, tone: AppTone.success, semanticLabel: 'Pago'),
+          ],
+        ),
+      );
+      expect(find.bySemanticsLabel('Pago'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('should take the tone color from the theme palette', (
+      tester,
+    ) async {
+      final colors = <Color?>[];
+      for (final palette in [TektonPalette.financialSober, altPalette]) {
+        await pumpScreen(
+          tester,
+          const Scaffold(
+            body: Center(
+              child: AppIcon(Icons.star_outline, tone: AppTone.info),
+            ),
+          ),
+          palette: palette,
+        );
+        // The theme change animates (AnimatedTheme); wait for the final colors.
+        await tester.pumpAndSettle();
+        final icon = tester.widget<Icon>(find.byType(Icon));
+        expect(icon.color, AppTheme.lightOf(palette).colorScheme.primary);
+        colors.add(icon.color);
+      }
+      expect(colors.first, isNot(colors.last));
     });
   });
 

@@ -10,4 +10,5 @@ export 'list_tiles.dart';
 export 'navigation.dart';
 export 'selection.dart';
 export 'sheets.dart';
+export 'status_pill.dart';
 export 'tone.dart';

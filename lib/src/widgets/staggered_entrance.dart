@@ -99,10 +99,16 @@ class _StaggeredEntranceState extends State<StaggeredEntrance>
 /// `AppListView` and `AppGridView` add it. Use it directly around a `CustomScrollView` or a `Column`
 /// whose items are wrapped in [StaggeredEntrance]. Lives as long as the list: opening the screen again
 /// plays the cascade again.
+///
+/// Changing [replay] to a new non-null value opens the entrance again for the items created in that frame
+/// (a page appended to the list); items that already exist never replay.
 class StaggerScope extends StatefulWidget {
-  const StaggerScope({super.key, required this.child});
+  const StaggerScope({super.key, required this.child, this.replay});
 
   final Widget child;
+
+  /// A new non-null value reopens the entrance for one frame. Null (or the same value) changes nothing.
+  final Object? replay;
 
   static _StaggerScopeState? _of(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_StaggerScopeMarker>()?.state;
@@ -120,9 +126,22 @@ class _StaggerScopeState extends State<StaggerScope> {
   bool claim() {
     final open = _open;
     if (open != null) return open;
+    _openForThisFrame();
+    return true;
+  }
+
+  void _openForThisFrame() {
     _open = true;
     SchedulerBinding.instance.addPostFrameCallback((_) => _open = false);
-    return true;
+  }
+
+  @override
+  void didUpdateWidget(StaggerScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Reopened during the build of this frame: only the items created while it builds enter.
+    if (widget.replay != null && widget.replay != oldWidget.replay) {
+      _openForThisFrame();
+    }
   }
 
   @override

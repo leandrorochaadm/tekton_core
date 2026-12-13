@@ -753,6 +753,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
     required this.selected,
     required this.labelOf,
     required this.onChanged,
+    this.keyOf,
     this.iconOf,
   });
 
@@ -760,6 +761,9 @@ class AppSegmentedControl<T> extends StatelessWidget {
   final T selected;
   final String Function(T option) labelOf;
   final ValueChanged<T> onChanged;
+
+  /// Optional key for each segment (or chip at large text), so tests and screens can find an option.
+  final Key Function(T option)? keyOf;
 
   /// Optional icon before each label.
   final IconData? Function(T option)? iconOf;
@@ -773,11 +777,15 @@ class AppSegmentedControl<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isLargeText(context)) {
+      // The chips already give the selection haptic; here only the unchanged option is filtered out.
       return ChoicePicker<T>(
         options: options,
         selected: selected,
         labelOf: labelOf,
-        onChanged: _select,
+        keyOf: keyOf,
+        onChanged: (option) {
+          if (option != selected) onChanged(option);
+        },
       );
     }
     final colors = context.colors;
@@ -829,6 +837,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
                   for (final option in options)
                     Expanded(
                       child: _Segment(
+                        key: keyOf?.call(option),
                         label: labelOf(option),
                         icon: iconOf?.call(option),
                         selected: option == selected,
@@ -848,6 +857,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
 
 class _Segment extends StatelessWidget {
   const _Segment({
+    super.key,
     required this.label,
     required this.icon,
     required this.selected,

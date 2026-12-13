@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../motion/app_haptic.dart';
+import '../theme/theme_context.dart';
 import '../theme/tokens.dart';
 
 /// True when the system font is large enough that side-by-side content should stack.
@@ -66,6 +68,9 @@ class StackOnLargeText extends StatelessWidget {
 
 /// Single choice among a few options: SegmentedButton at normal font, start-aligned chips that wrap at large
 /// font (segment labels would break in the middle of the word).
+///
+/// Picking another option gives a light selection haptic ([AppHaptic.selection]) in both modes. A null
+/// [selected] shows no option marked; tapping one marks it through [onChanged].
 class ChoicePicker<T> extends StatelessWidget {
   const ChoicePicker({
     super.key,
@@ -73,16 +78,39 @@ class ChoicePicker<T> extends StatelessWidget {
     required this.selected,
     required this.labelOf,
     required this.onChanged,
+    this.keyOf,
   });
 
   final List<T> options;
-  final T selected;
+
+  /// The marked option; null marks none.
+  final T? selected;
   final String Function(T option) labelOf;
   final ValueChanged<T> onChanged;
 
+  /// Optional key for each option (on the segment label at normal font, on the chip at large font), so
+  /// tests and screens can find an option.
+  final Key Function(T option)? keyOf;
+
+  void _pick(T option) {
+    if (option != selected) AppHaptic.selection.play();
+    onChanged(option);
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Under reduce motion the Material selection fades are skipped: the new option shows marked at once.
+    final still = context.reduceMotion;
     if (isLargeText(context)) {
+      const none = AnimationStyle.noAnimation;
+      final chipMotion = still
+          ? ChipAnimationStyle(
+              enableAnimation: none,
+              selectAnimation: none,
+              avatarDrawerAnimation: none,
+              deleteDrawerAnimation: none,
+            )
+          : null;
       return SizedBox(
         width: double.infinity,
         child: Wrap(
@@ -91,22 +119,32 @@ class ChoicePicker<T> extends StatelessWidget {
           children: [
             for (final option in options)
               ChoiceChip(
+                key: keyOf?.call(option),
                 label: Text(labelOf(option)),
                 selected: option == selected,
-                onSelected: (_) => onChanged(option),
+                onSelected: (_) => _pick(option),
+                chipAnimationStyle: chipMotion,
               ),
           ],
         ),
       );
     }
+    final current = selected;
     return SegmentedButton<T>(
       segments: [
         for (final option in options)
-          ButtonSegment<T>(value: option, label: Text(labelOf(option))),
+          ButtonSegment<T>(
+            value: option,
+            label: Text(labelOf(option), key: keyOf?.call(option)),
+          ),
       ],
-      selected: {selected},
+      selected: {if (current != null) current},
+      emptySelectionAllowed: current == null,
       showSelectedIcon: false,
-      onSelectionChanged: (values) => onChanged(values.single),
+      style: still ? const ButtonStyle(animationDuration: Duration.zero) : null,
+      onSelectionChanged: (values) {
+        if (values.isNotEmpty) _pick(values.single);
+      },
     );
   }
 }

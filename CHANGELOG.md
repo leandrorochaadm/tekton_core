@@ -44,6 +44,25 @@ Delight no estilo Duolingo: o padrão do movimento passa a ser brincalhão. Muda
 - `AnimatedProgressRing`: anel de meta que enche do valor antigo ao novo.
 - `AppStepIndicator`: pontos de passos; o atual alonga.
 
+**Componentes para o lions-club-points**
+- `AppStatusPill({label, tone, icon, live})`: selo de status com fundo do tom; sem `icon`, mostra o
+  `AppStatusDot`. Quando o tom ou o texto muda, o selo troca com `ValueSwitcher` e pula com `CelebratePop`, sem
+  vibrar; o primeiro build não pula. Texto quebra em fonte grande.
+- `AppIcon(tone:)`: cor do tom (`accent`), que vence o `role`. **Muda o padrão:** trocar o `icon` agora faz o
+  cross-fade do `IconSwap` (na hora com "reduzir movimento").
+- `AppBanner`: `tone` (ex.: `AppTone.neutral`) e `icon` vencem os do `type`; `actionKey` vai no botão de ação;
+  `announce: false` tira o `liveRegion`. A ação que chega depois cresce com `ExpandReveal` (e encolhe ao sair);
+  o ícone troca com `IconSwap`.
+- `AnimatedCount`: `from` (só no primeiro build, conta de `from` até `value`) e `onDone` (uma vez por contagem;
+  com "reduzir movimento", no fim do quadro que mostra o valor final).
+- `AppListView.builder`/`.separated`: `findItemIndexCallback` e `appendedFrom` (a página anexada entra em
+  cascata; as linhas anteriores ficam paradas). A `LocalKey` do item passa para o `StaggeredEntrance`, mantendo o
+  estado da linha. `StaggerScope(replay:)` reabre a cascata por um quadro.
+- `ChoicePicker` e `AppSegmentedControl`: `keyOf` (chave por opção, no segmento e no chip). `ChoicePicker.selected`
+  passa a `T?` (`null` = nada marcado) e vibra com `AppHaptic.selection` ao trocar de opção, nos dois modos.
+- `showAppConfirmDialog(holdLabel:)`: o confirmar vira `HoldToConfirm` (segure para confirmar), no Material e no
+  Cupertino; o leitor de tela lê o `confirmLabel`. Com `onConfirm`, a falha aparece no diálogo e o conteúdo treme.
+
 **Correções**
 - `AppNavigationBar` não agenda mais um quadro à toa a cada reconstrução sem mudança de aba (por exemplo, quando
   o selo muda); com "reduzir movimento" ligado, a tela fica parada de verdade.

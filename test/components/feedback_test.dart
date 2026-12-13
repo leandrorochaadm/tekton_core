@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
+import '../motion/motion_test_utils.dart'
+    show expectSettledAtOnce, recordHaptics;
+import '../screens/screen_test_utils.dart' show altPalette;
 import 'component_test_utils.dart';
 
 void main() {
@@ -28,6 +31,16 @@ void main() {
                 onAction: () {},
                 onDismiss: () {},
               ),
+            AppBanner(
+              tone: AppTone.neutral,
+              icon: AppIcons.inbox.regular,
+              announce: false,
+              title: 'Pontos da semana',
+              message: 'Os pontos entram na conta até sexta-feira.',
+              actionLabel: 'Ver regras',
+              onAction: () {},
+              actionKey: const Key('rules'),
+            ),
             const AppLoadingList(itemCount: 2),
           ],
         ),
@@ -243,6 +256,189 @@ void main() {
       await tester.pump();
       expect(tester.hasRunningAnimations, isFalse);
       expect(find.text('Sem internet'), findsOneWidget);
+    });
+  });
+
+  group('AppBanner overrides', () {
+    BoxDecoration bannerDecoration(WidgetTester tester) => tester
+        .widget<Container>(
+          find
+              .descendant(
+                of: find.byType(AppBanner),
+                matching: find.byType(Container),
+              )
+              .first,
+        )
+        .decoration! as BoxDecoration;
+
+    testWidgets('should use tone and icon overrides', (tester) async {
+      final icon = AppIcons.inbox.regular;
+      await pumpComponent(
+        tester,
+        AppBanner(
+          message: 'Os pontos entram até sexta-feira.',
+          type: AppFeedbackType.error,
+          tone: AppTone.neutral,
+          icon: icon,
+        ),
+      );
+      final scheme = AppTheme.light.colorScheme;
+      expect(bannerDecoration(tester).color, scheme.surfaceContainerHighest);
+      final shown = tester.widget<Icon>(find.byIcon(icon));
+      expect(shown.color, scheme.onSurfaceVariant);
+      expect(find.byType(IconSwap), findsOneWidget);
+    });
+
+    testWidgets('should put actionKey on the action button', (tester) async {
+      final haptics = recordHaptics(tester);
+      var taps = 0;
+      await pumpComponent(
+        tester,
+        AppBanner(
+          message: 'Sem internet',
+          actionLabel: 'Tentar de novo',
+          onAction: () => taps++,
+          actionKey: const Key('retry'),
+        ),
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('retry')),
+          matching: find.text('Tentar de novo'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget(find.byKey(const Key('retry'))), isA<AppButton>());
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('retry')),
+          matching: find.text('Tentar de novo'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+      expect(haptics, hasLength(1));
+    });
+
+    testWidgets('should not be a live region when announce is false', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        const AppBanner(message: 'Aviso fixo', announce: false),
+      );
+      expect(
+        tester.getSemantics(find.text('Aviso fixo')),
+        isSemantics(isLiveRegion: false),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('should reveal a late action', (tester) async {
+      final haptics = recordHaptics(tester);
+      Widget banner({required bool withAction}) => AppBanner(
+            message: 'Sincronizando',
+            actionLabel: withAction ? 'Ver detalhes' : null,
+            onAction: withAction ? () {} : null,
+          );
+      await pumpComponent(tester, banner(withAction: false));
+      await tester.pumpAndSettle();
+      expect(find.text('Ver detalhes'), findsNothing);
+      final before = tester.getSize(find.byType(AppBanner)).height;
+
+      await pumpComponent(tester, banner(withAction: true));
+      expect(tester.hasRunningAnimations, isTrue);
+      await tester.pump(const Duration(milliseconds: 60));
+      final growing = tester.getSize(find.byType(AppBanner)).height;
+      await tester.pumpAndSettle();
+      final after = tester.getSize(find.byType(AppBanner)).height;
+      expect(growing, greaterThan(before));
+      expect(growing, lessThan(after));
+      expect(find.text('Ver detalhes'), findsOneWidget);
+
+      await pumpComponent(tester, banner(withAction: false));
+      await tester.pumpAndSettle();
+      expect(find.text('Ver detalhes'), findsNothing);
+      expect(tester.getSize(find.byType(AppBanner)).height, before);
+      expect(haptics, isEmpty);
+    });
+
+    testWidgets('should not animate the first action', (tester) async {
+      await pumpComponent(
+        tester,
+        AppBanner(
+          message: 'Sem internet',
+          actionLabel: 'Tentar',
+          onAction: () {},
+        ),
+      );
+      await tester.pump();
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(find.text('Tentar'), findsOneWidget);
+    });
+
+    testWidgets('should cross-fade a new icon', (tester) async {
+      Widget banner(IconData icon) =>
+          AppBanner(message: 'Sincronizando', icon: icon);
+      await pumpComponent(tester, banner(AppIcons.inbox.regular));
+      await tester.pumpAndSettle();
+      await pumpComponent(tester, banner(AppIcons.cloudOff.regular));
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(find.byIcon(AppIcons.inbox.regular), findsOneWidget);
+      expect(find.byIcon(AppIcons.cloudOff.regular), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(AppIcons.inbox.regular), findsNothing);
+    });
+
+    testWidgets('should change icon and action at once under reduce motion', (
+      tester,
+    ) async {
+      final haptics = recordHaptics(tester);
+      await pumpComponent(
+        tester,
+        AppBanner(message: 'Sincronizando', icon: AppIcons.inbox.regular),
+        reduceMotion: true,
+      );
+      await pumpComponent(
+        tester,
+        AppBanner(
+          message: 'Sincronizando',
+          icon: AppIcons.cloudOff.regular,
+          actionLabel: 'Ver detalhes',
+          onAction: () {},
+        ),
+        reduceMotion: true,
+      );
+      await expectSettledAtOnce(tester);
+      expect(find.byIcon(AppIcons.inbox.regular), findsNothing);
+      expect(find.text('Ver detalhes'), findsOneWidget);
+      expect(haptics, isEmpty);
+    });
+
+    testWidgets('should take colors from the theme', (tester) async {
+      final containers = <Color?>[];
+      for (final palette in [TektonPalette.financialSober, altPalette]) {
+        final theme = AppTheme.lightOf(palette);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: const Scaffold(body: AppBanner(message: 'Sem internet')),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final decoration = bannerDecoration(tester);
+        expect(decoration.color, theme.colorScheme.primaryContainer);
+        final icon = tester.widget<Icon>(
+          find.descendant(
+            of: find.byType(IconSwap),
+            matching: find.byType(Icon),
+          ),
+        );
+        expect(icon.color, theme.colorScheme.primary);
+        containers.add(decoration.color);
+      }
+      expect(containers.first, isNot(containers.last));
     });
   });
 

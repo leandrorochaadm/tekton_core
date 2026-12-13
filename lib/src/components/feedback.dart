@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../craft/app_shadows.dart';
 import '../motion/expand_reveal.dart';
+import '../motion/icon_swap.dart';
 import '../motion/reveal.dart';
 import '../motion/skeleton.dart';
 import '../theme/theme_context.dart';
@@ -147,28 +148,51 @@ class AppErrorState extends StatelessWidget {
 /// A message that stays on the screen until dealt with (offline, plan ending, sync error).
 ///
 /// Grows in and out with [ExpandReveal] when [visible] changes or the user closes it. With
-/// [onDismiss] it has a close button. Screen readers announce it when it appears.
+/// [onDismiss] it has a close button. Screen readers announce it when it appears, unless
+/// [announce] is false.
+///
+/// [tone] and [icon] override the ones that come from [type] (for example a neutral notice, which
+/// [AppFeedbackType] has no value for). A new [icon] cross-fades in with [IconSwap], and an action
+/// that arrives after the first build grows in with [ExpandReveal]. Under reduce motion both
+/// changes show at once.
 class AppBanner extends StatefulWidget {
   const AppBanner({
     super.key,
     required this.message,
     this.type = AppFeedbackType.info,
+    this.tone,
+    this.icon,
     this.title,
     this.actionLabel,
     this.onAction,
+    this.actionKey,
     this.onDismiss,
     this.visible = true,
+    this.announce = true,
   });
 
   final String message;
   final AppFeedbackType type;
+
+  /// Wins over the tone of [type] (e.g. [AppTone.neutral]).
+  final AppTone? tone;
+
+  /// Wins over the icon of [type].
+  final IconData? icon;
   final String? title;
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Goes on the action button, so tests and apps can find it.
+  final Key? actionKey;
+
   /// Shows the close button; called when the user closes the banner.
   final VoidCallback? onDismiss;
   final bool visible;
+
+  /// When false the banner is not a live region: a fixed notice of the screen, or one repeated in
+  /// a list, is not read aloud when it appears.
+  final bool announce;
 
   @override
   State<AppBanner> createState() => _AppBannerState();
@@ -176,6 +200,11 @@ class AppBanner extends StatefulWidget {
 
 class _AppBannerState extends State<AppBanner> {
   bool _dismissed = false;
+
+  /// The last action label shown, kept so the button can collapse after the label goes away.
+  String? _shownActionLabel;
+
+  bool get _hasAction => widget.actionLabel != null && widget.onAction != null;
 
   @override
   void didUpdateWidget(AppBanner oldWidget) {
@@ -190,12 +219,14 @@ class _AppBannerState extends State<AppBanner> {
 
   @override
   Widget build(BuildContext context) {
-    final tone = context.tone(feedbackToneOf(widget.type));
+    final tone = context.tone(widget.tone ?? feedbackToneOf(widget.type));
+    final icon = widget.icon ?? feedbackIconOf(widget.type);
     final text = context.text;
     final title = widget.title;
-    final actionLabel = widget.actionLabel;
+    if (_hasAction) _shownActionLabel = widget.actionLabel;
+    final actionLabel = _shownActionLabel;
     final body = Semantics(
-      liveRegion: true,
+      liveRegion: widget.announce,
       container: true,
       child: Container(
         padding: const EdgeInsetsDirectional.fromSTEB(
@@ -214,10 +245,13 @@ class _AppBannerState extends State<AppBanner> {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.s4),
-              child: Icon(
-                feedbackIconOf(widget.type),
-                color: tone.accent,
-                size: AppSizes.iconMedium,
+              child: IconSwap(
+                child: Icon(
+                  icon,
+                  key: ValueKey(icon),
+                  color: tone.accent,
+                  size: AppSizes.iconMedium,
+                ),
               ),
             ),
             Expanded(
@@ -226,28 +260,40 @@ class _AppBannerState extends State<AppBanner> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.s4,
                   children: [
-                    if (title != null)
+                    if (title != null) ...[
                       Text(
                         title,
                         style: text.titleSmall?.copyWith(
                           color: tone.onContainer,
                         ),
                       ),
+                      const SizedBox(height: AppSpacing.s4),
+                    ],
                     Text(
                       widget.message,
                       style: text.bodyMedium?.copyWith(
                         color: tone.onContainer,
                       ),
                     ),
-                    if (actionLabel != null && widget.onAction != null)
-                      AppButton(
-                        label: actionLabel,
-                        onPressed: widget.onAction,
-                        variant: AppButtonVariant.text,
-                        size: AppButtonSize.small,
-                      ),
+                    // Always in the tree, so an action that arrives later grows in.
+                    ExpandReveal(
+                      expanded: _hasAction,
+                      child: actionLabel == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.s4,
+                              ),
+                              child: AppButton(
+                                key: widget.actionKey,
+                                label: actionLabel,
+                                onPressed: widget.onAction,
+                                variant: AppButtonVariant.text,
+                                size: AppButtonSize.small,
+                              ),
+                            ),
+                    ),
                   ],
                 ),
               ),
