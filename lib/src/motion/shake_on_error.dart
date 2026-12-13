@@ -3,19 +3,35 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
+import 'app_haptic.dart';
 
 /// Shakes its child sideways, briefly, each time [trigger] changes to a new non-null value.
 ///
 /// Feed it the error of a form or field (an error enum, a message, an attempt counter): the shake
 /// says "this did not work" right where the user is looking. It never replaces the error text,
 /// which must always be shown too. The first build never shakes, and neither does going back to
-/// null. Under reduce motion there is no shake at all.
+/// null. Under reduce motion there is no shake at all, but the [haptic] still plays.
+///
+/// A widget that shakes on its own (a field) can ask [isInside] and skip its shake when a bigger
+/// area around it (the whole form) already shakes, so the two never pile up.
 class ShakeOnError extends StatefulWidget {
-  const ShakeOnError({super.key, required this.trigger, required this.child});
+  const ShakeOnError({
+    super.key,
+    required this.trigger,
+    required this.child,
+    this.haptic,
+  });
 
   /// A new non-null value (compared with `==`) starts one shake.
   final Object? trigger;
   final Widget child;
+
+  /// Vibration played with each shake; null (the default) for none. Use [AppHaptic.error].
+  final AppHaptic? haptic;
+
+  /// Whether a [ShakeOnError] wraps [context]: the area around already shakes on error.
+  static bool isInside(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_ShakeArea>() != null;
 
   @override
   State<ShakeOnError> createState() => _ShakeOnErrorState();
@@ -39,11 +55,9 @@ class _ShakeOnErrorState extends State<ShakeOnError>
   void didUpdateWidget(ShakeOnError oldWidget) {
     super.didUpdateWidget(oldWidget);
     final trigger = widget.trigger;
-    if (trigger != null &&
-        trigger != oldWidget.trigger &&
-        !context.reduceMotion) {
-      _controller.forward(from: 0);
-    }
+    if (trigger == null || trigger == oldWidget.trigger) return;
+    widget.haptic?.play();
+    if (!context.reduceMotion) _controller.forward(from: 0);
   }
 
   @override
@@ -56,7 +70,7 @@ class _ShakeOnErrorState extends State<ShakeOnError>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _controller,
-      child: widget.child,
+      child: _ShakeArea(child: widget.child),
       builder: (context, child) {
         final t = _controller.value;
         // Damped sine: strongest at the start, settles at exactly 0.
@@ -65,4 +79,12 @@ class _ShakeOnErrorState extends State<ShakeOnError>
       },
     );
   }
+}
+
+/// Marks the subtree of a [ShakeOnError] for [ShakeOnError.isInside].
+class _ShakeArea extends InheritedWidget {
+  const _ShakeArea({required super.child});
+
+  @override
+  bool updateShouldNotify(_ShakeArea oldWidget) => false;
 }

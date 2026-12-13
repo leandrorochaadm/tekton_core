@@ -60,4 +60,20 @@ void main() {
     await expectSettledAtOnce(tester);
     expect(dx(tester), rest);
   });
+
+  testWidgets('should vibrate with each shake, also under reduce motion', (
+    tester,
+  ) async {
+    final haptics = recordHaptics(tester);
+    Widget shaking(Object? error) => ShakeOnError(
+          trigger: error,
+          haptic: AppHaptic.error,
+          child: const Text('Senha'),
+        );
+    await pumpMotion(tester, shaking(null), reduceMotion: true);
+    await pumpMotion(tester, shaking(1), reduceMotion: true);
+
+    expect(haptics, ['HapticFeedbackType.heavyImpact']);
+    await expectSettledAtOnce(tester);
+  });
 }
