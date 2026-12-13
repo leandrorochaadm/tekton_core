@@ -131,4 +131,137 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tab-b')));
     expect(picked, 1);
   });
+
+  double indicatorCenterX(WidgetTester tester) =>
+      tester.getCenter(find.byKey(AppNavigationBar.indicatorKey)).dx;
+
+  double iconCenterX(WidgetTester tester, IconData icon) =>
+      tester.getCenter(find.byIcon(icon).first).dx;
+
+  double maxIconScale(WidgetTester tester, IconData icon) => tester
+      .widgetList<ScaleTransition>(
+        find.ancestor(
+          of: find.byIcon(icon).first,
+          matching: find.byType(ScaleTransition),
+        ),
+      )
+      .map((t) => t.scale.value)
+      .fold(0, (a, b) => a > b ? a : b);
+
+  testWidgets(
+      'should show an indicator on the first frame, under the selected icon',
+      (tester) async {
+    await pumpComponent(
+      tester,
+      const SizedBox.shrink(),
+      bottomNavigationBar: bar(1, (_) {}),
+    );
+    final bar0 = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar0.indicatorColor, isNot(Colors.transparent));
+
+    await tester.pump();
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).indicatorColor,
+      Colors.transparent,
+    );
+    expect(
+      indicatorCenterX(tester),
+      moreOrLessEquals(
+        iconCenterX(tester, Icons.receipt_long),
+        epsilon: 0.5,
+      ),
+    );
+  });
+
+  testWidgets(
+      'should slide the indicator on a spring that passes the new tab and settles',
+      (tester) async {
+    await pumpComponent(
+      tester,
+      const SizedBox.shrink(),
+      bottomNavigationBar: bar(0, (_) {}),
+    );
+    await tester.pumpAndSettle();
+    final start = indicatorCenterX(tester);
+
+    await pumpComponent(
+      tester,
+      const SizedBox.shrink(),
+      bottomNavigationBar: bar(2, (_) {}),
+    );
+    await tester.pump();
+    final target = iconCenterX(tester, Icons.person);
+    var furthest = start;
+    var sawMidway = false;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final x = indicatorCenterX(tester);
+      if (x > start + 1 && x < target - 1) sawMidway = true;
+      if (x > furthest) furthest = x;
+    }
+    await tester.pumpAndSettle();
+
+    expect(sawMidway, isTrue, reason: 'slides through the middle, no jump');
+    expect(
+      furthest,
+      greaterThan(target + 1),
+      reason: 'passes the tab a little',
+    );
+    expect(
+      furthest,
+      lessThan(target + (target - start) * 0.15),
+      reason: 'a small overshoot, not a wobble',
+    );
+    expect(indicatorCenterX(tester), moreOrLessEquals(target, epsilon: 0.5));
+  });
+
+  testWidgets('should make the new icon jump and settle back', (tester) async {
+    await pumpComponent(
+      tester,
+      const SizedBox.shrink(),
+      bottomNavigationBar: bar(0, (_) {}),
+    );
+    await tester.pumpAndSettle();
+    await pumpComponent(
+      tester,
+      const SizedBox.shrink(),
+      bottomNavigationBar: bar(1, (_) {}),
+    );
+
+    var peak = 0.0;
+    for (var i = 0; i < 25; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final s = maxIconScale(tester, Icons.receipt_long);
+      if (s > peak) peak = s;
+    }
+    await tester.pumpAndSettle();
+
+    expect(peak, greaterThan(1.1));
+    expect(maxIconScale(tester, Icons.receipt_long), moreOrLessEquals(1));
+  });
+
+  testWidgets(
+      'should put the indicator on the new tab at once under reduce motion',
+      (tester) async {
+    await pumpComponent(
+      tester,
+      const SizedBox.shrink(),
+      bottomNavigationBar: bar(0, (_) {}),
+      reduceMotion: true,
+    );
+    await tester.pump();
+    await pumpComponent(
+      tester,
+      const SizedBox.shrink(),
+      bottomNavigationBar: bar(2, (_) {}),
+      reduceMotion: true,
+    );
+    await tester.pump();
+
+    expect(
+      indicatorCenterX(tester),
+      moreOrLessEquals(iconCenterX(tester, Icons.person), epsilon: 0.5),
+    );
+    expect(maxIconScale(tester, Icons.person), moreOrLessEquals(1));
+  });
 }
