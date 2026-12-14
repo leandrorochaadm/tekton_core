@@ -73,6 +73,17 @@ Delight no estilo Duolingo: o padrão do movimento passa a ser brincalhão. Muda
 - `AppNavigationBar` não agenda mais um quadro à toa a cada reconstrução sem mudança de aba (por exemplo, quando
   o selo muda); com "reduzir movimento" ligado, a tela fica parada de verdade.
 
+**Tema claro, escuro ou automático**
+- `AppThemeModeSelector({value, onChanged, labelOf, systemHint})`: escolha do tema para a tela de ajustes ou de
+  perfil, em três linhas com rádio (Claro, Escuro, Automático — "Segue o tema do aparelho"). A linha afunda ao
+  tocar, o ícone escolhido fica preenchido e dá um pulinho (`CelebratePop`), com vibração leve. Linhas, e não
+  segmentos, para "Automático" não quebrar no meio da palavra em celular estreito. `ThemeModeLabel` dá o rótulo
+  em pt-BR; `labelOf` e `systemHint` trocam os textos.
+- `ThemeModeController`: guarda o `ThemeMode` (começa em automático), `load()` restaura e `select()` aplica e
+  salva. Falha ao ler ou salvar é reportada pelo `FlutterError.reportError` e o tema continua aplicado.
+- `ThemeModeStore` e `SharedPreferencesThemeModeStore` (chave `theme_mode`). Nova dependência:
+  `shared_preferences`.
+
 ## 0.9.0
 
 Máximo de efeitos: o toque fica mais vivo e as seções podem entrar ao rolar. Muda o comportamento padrão.

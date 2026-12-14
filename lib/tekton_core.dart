@@ -17,6 +17,7 @@ export 'src/theme/app_status_colors.dart';
 export 'src/theme/app_theme.dart';
 export 'src/theme/tekton_palette.dart';
 export 'src/theme/theme_context.dart';
+export 'src/theme/theme_mode_controller.dart';
 export 'src/theme/tokens.dart';
 export 'src/typography/typography.dart';
 export 'src/widgets/app_list_view.dart';

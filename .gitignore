@@ -7,3 +7,4 @@ pubspec.lock
 *.iml
 coverage/
 /temp/
+.flutter-plugins-dependencies

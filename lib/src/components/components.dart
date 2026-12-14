@@ -11,4 +11,5 @@ export 'navigation.dart';
 export 'selection.dart';
 export 'sheets.dart';
 export 'status_pill.dart';
+export 'theme_mode_selector.dart';
 export 'tone.dart';
