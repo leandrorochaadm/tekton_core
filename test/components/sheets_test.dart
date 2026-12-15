@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
-import '../motion/motion_test_utils.dart'
-    show expectSettledAtOnce, recordHaptics;
+import '../motion/motion_test_utils.dart' show expectSettledAtOnce, recordHaptics;
 import '../screens/screen_test_utils.dart' show altPalette, pumpScreen;
 import 'component_test_utils.dart';
 
@@ -145,8 +144,7 @@ void main() {
       expect(await no, isFalse);
     });
 
-    testWidgets('should lock while running, show the done verb, then close',
-        (tester) async {
+    testWidgets('should lock while running, show the done verb, then close', (tester) async {
       final context = await pumpHost(tester);
       final completer = Completer<void>();
       var calls = 0;
@@ -234,6 +232,32 @@ void main() {
       await tester.pumpAndSettle();
       expect(await result, isTrue);
     });
+
+    testWidgets('confirm dialog opens with the spring on iOS', (tester) async {
+      final context = await pumpHost(tester, platform: TargetPlatform.iOS);
+      await tester.pumpAndSettle();
+      final result = showAppConfirmDialog(
+        context,
+        title: 'Apagar a despesa?',
+        confirmLabel: 'Apagar',
+        onConfirm: () async {},
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      final scale = tester.widget<ScaleTransition>(
+        find
+            .ancestor(
+              of: find.byType(CupertinoAlertDialog),
+              matching: find.byType(ScaleTransition),
+            )
+            .first,
+      );
+      expect(scale.scale.value, isNot(1.0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apagar'));
+      await tester.pumpAndSettle();
+      expect(await result, isTrue);
+    });
   });
 
   group('showAppConfirmDialog with holdLabel', () {
@@ -241,8 +265,7 @@ void main() {
     final holdTime = const AppMotion().hold + const Duration(milliseconds: 100);
 
     Future<void> hold(WidgetTester tester) async {
-      final gesture = await tester
-          .startGesture(tester.getCenter(find.text('Segure para apagar')));
+      final gesture = await tester.startGesture(tester.getCenter(find.text('Segure para apagar')));
       await tester.pump();
       await tester.pump(holdTime);
       await gesture.up();
@@ -288,8 +311,7 @@ void main() {
       var done = false;
       unawaited(open(context).then((_) => done = true));
       await tester.pumpAndSettle();
-      final gesture = await tester
-          .startGesture(tester.getCenter(find.text('Segure para apagar')));
+      final gesture = await tester.startGesture(tester.getCenter(find.text('Segure para apagar')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(fill(tester), greaterThan(0));
@@ -474,9 +496,7 @@ void main() {
         final holdButton = find.byType(HoldToConfirm);
         final background = tester
             .widget<ColoredBox>(
-              find
-                  .descendant(of: holdButton, matching: find.byType(ColoredBox))
-                  .first,
+              find.descendant(of: holdButton, matching: find.byType(ColoredBox)).first,
             )
             .color;
         final expected = tester.element(holdButton).tone(AppTone.info);

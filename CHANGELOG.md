@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0
+
+- Added `showAppDialog`: o diálogo abre com fade + escala em mola, fecha mais rápido e, com reduzir
+  movimento, aparece pronto no primeiro frame (iOS e Android).
+- Added `AppDropdownField`: `DropdownButtonFormField` com o visual do `AppTextField`, mola no toque e
+  `AppHaptic.selection` ao escolher.
+- Changed `showAppConfirmDialog` abre por `showAppDialog` em todas as plataformas.
+
 ## 0.11.0
 
 - `AppNavigationBar`: `centerAction`/`centerActionIndex` (ação central que não é destino).

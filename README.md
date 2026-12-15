@@ -30,6 +30,8 @@ import 'package:tekton_core/tekton_core.dart';
 | `AppTextField.weight` | Campo de peso — digita gramas, exibe `1.000,000 kg` |
 | `AppTextField.length` | Campo de comprimento — digita centímetros, exibe `1.000,00 m` |
 | `AppTextField.volume` | Campo de volume — digita mililitros, exibe `1.000,000 L` |
+| `AppDropdownField` | Lista suspensa com o visual do `AppTextField`, mola no toque e vibração ao escolher |
+| `showAppDialog` | Abre um diálogo com fade + escala em mola; fecha mais rápido; reduzir movimento mostra pronto |
 | `UnitSpec` | Preset da grandeza: amarra unidade base, casas decimais, prefixo e sufixo |
 | `UnitInputFormatter` | Máscara pt_BR baseada na menor unidade da grandeza |
 | `AppAuthScaffold` | Molde das telas de autenticação, para montar telas próprias com o mesmo visual |

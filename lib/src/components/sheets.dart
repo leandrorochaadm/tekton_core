@@ -12,6 +12,7 @@ import '../motion/success_check.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
+import 'dialogs.dart';
 import 'tone.dart';
 
 /// Opens a modal bottom sheet with a drag handle, the iOS-like sheet curve on enter and a
@@ -161,19 +162,11 @@ Future<bool> showAppConfirmDialog(
         onConfirm: onConfirm,
         errorMessage: errorMessage,
       );
-  final bool? result;
-  if (context.isCupertino) {
-    result = await showCupertinoDialog<bool>(context: context, builder: dialog);
-  } else {
-    result = await showDialog<bool>(
-      context: context,
-      builder: dialog,
-      animationStyle: AnimationStyle(
-        duration: context.duration((m) => m.medium),
-        reverseDuration: context.duration((m) => m.exit),
-      ),
-    );
-  }
+  final result = await showAppDialog<bool>(
+    context,
+    barrierDismissible: !context.isCupertino,
+    builder: dialog,
+  );
   return result ?? false;
 }
 
@@ -206,8 +199,7 @@ class _ConfirmDialog extends StatefulWidget {
 
 /// How long the done verb stays after a hold succeeds, matching the success moment of [AppButton].
 /// Reading time, not motion: it does not shrink under reduce motion.
-const Duration _doneHold =
-    Duration(milliseconds: 1200); // ui-lint: ignore UI002 reading time
+const Duration _doneHold = Duration(milliseconds: 1200); // ui-lint: ignore UI002 reading time
 
 /// The hold action states swap in growing from this scale, never from nothing.
 const double _swapScaleBegin = 0.95;
@@ -341,8 +333,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
           alignment: Alignment.center,
           children: [
             // Keyed like the entries, so the button keeps its state (and the finger on it) when it leaves.
-            for (final old in previous)
-              ExcludeSemantics(key: old.key, child: old),
+            for (final old in previous) ExcludeSemantics(key: old.key, child: old),
             if (current != null)
               ExcludeSemantics(
                 key: current.key,
@@ -355,8 +346,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
         transitionBuilder: (child, animation) => FadeTransition(
           opacity: animation,
           child: ScaleTransition(
-            scale: Tween<double>(begin: _swapScaleBegin, end: 1)
-                .animate(animation),
+            scale: Tween<double>(begin: _swapScaleBegin, end: 1).animate(animation),
             child: child,
           ),
         ),
@@ -416,9 +406,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
               isDestructiveAction: widget.destructive,
               isDefaultAction: !widget.destructive,
               onPressed: _busy ? null : _runCupertino,
-              child: _busy
-                  ? const CupertinoActivityIndicator()
-                  : Text(widget.confirmLabel),
+              child: _busy ? const CupertinoActivityIndicator() : Text(widget.confirmLabel),
             ),
         ],
       );
@@ -438,9 +426,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
           else
             AppButton(
               label: widget.confirmLabel,
-              variant: widget.destructive
-                  ? AppButtonVariant.danger
-                  : AppButtonVariant.primary,
+              variant: widget.destructive ? AppButtonVariant.danger : AppButtonVariant.primary,
               onPressed: onConfirm == null ? () => _close(true) : _run,
               showSuccess: onConfirm != null && widget.doneLabel != null,
               successLabel: widget.doneLabel,

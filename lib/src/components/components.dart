@@ -4,6 +4,7 @@ library;
 
 export 'buttons.dart';
 export 'cards.dart';
+export 'dialogs.dart';
 export 'feedback.dart';
 export 'icons.dart';
 export 'list_tiles.dart';
