@@ -132,11 +132,9 @@ void main() {
     expect(picked, 1);
   });
 
-  double indicatorCenterX(WidgetTester tester) =>
-      tester.getCenter(find.byKey(AppNavigationBar.indicatorKey)).dx;
+  double indicatorCenterX(WidgetTester tester) => tester.getCenter(find.byKey(AppNavigationBar.indicatorKey)).dx;
 
-  double iconCenterX(WidgetTester tester, IconData icon) =>
-      tester.getCenter(find.byIcon(icon).first).dx;
+  double iconCenterX(WidgetTester tester, IconData icon) => tester.getCenter(find.byIcon(icon).first).dx;
 
   double maxIconScale(WidgetTester tester, IconData icon) => tester
       .widgetList<ScaleTransition>(
@@ -148,9 +146,7 @@ void main() {
       .map((t) => t.scale.value)
       .fold(0, (a, b) => a > b ? a : b);
 
-  testWidgets(
-      'should show an indicator on the first frame, under the selected icon',
-      (tester) async {
+  testWidgets('should show an indicator on the first frame, under the selected icon', (tester) async {
     await pumpComponent(
       tester,
       const SizedBox.shrink(),
@@ -173,9 +169,7 @@ void main() {
     );
   });
 
-  testWidgets(
-      'should slide the indicator on a spring that passes the new tab and settles',
-      (tester) async {
+  testWidgets('should slide the indicator on a spring that passes the new tab and settles', (tester) async {
     await pumpComponent(
       tester,
       const SizedBox.shrink(),
@@ -240,9 +234,7 @@ void main() {
     expect(maxIconScale(tester, Icons.receipt_long), moreOrLessEquals(1));
   });
 
-  testWidgets(
-      'should put the indicator on the new tab at once under reduce motion',
-      (tester) async {
+  testWidgets('should put the indicator on the new tab at once under reduce motion', (tester) async {
     await pumpComponent(
       tester,
       const SizedBox.shrink(),
@@ -265,8 +257,7 @@ void main() {
     expect(maxIconScale(tester, Icons.person), moreOrLessEquals(1));
   });
 
-  testWidgets('should not schedule a frame when a badge changes without moving',
-      (
+  testWidgets('should not schedule a frame when a badge changes without moving', (
     tester,
   ) async {
     await pumpComponent(
@@ -298,5 +289,108 @@ void main() {
 
     expect(find.text('27'), findsWidgets);
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  group('centerAction', () {
+    const actionKey = ValueKey<String>('center');
+
+    Widget centered(
+      int selected, {
+      ValueChanged<int>? onSelected,
+      VoidCallback? onAction,
+    }) =>
+        AppNavigationBar(
+          destinations: destinations,
+          selectedIndex: selected,
+          onSelected: onSelected ?? (_) {},
+          centerAction: IconButton(key: actionKey, onPressed: onAction ?? () {}, icon: const Icon(Icons.add)),
+          centerActionIndex: 2,
+        );
+
+    Future<void> pumpBar(WidgetTester tester, Widget navigationBar, {double textScale = 1}) => pumpComponent(
+          tester,
+          const SizedBox.shrink(),
+          bottomNavigationBar: navigationBar,
+          textScale: textScale,
+        );
+
+    testWidgets('centers the action between two and one destinations', (tester) async {
+      await pumpBar(tester, centered(0));
+
+      final center = tester.getCenter(find.byKey(AppNavigationBar.centerActionKey)).dx;
+      expect(center, moreOrLessEquals(195, epsilon: 1));
+      expect(tester.getCenter(find.text('Início')).dx, lessThan(center));
+      expect(tester.getCenter(find.text('Contas')).dx, lessThan(center));
+      expect(tester.getCenter(find.text('Perfil')).dx, greaterThan(center));
+    });
+
+    testWidgets('calls only the action callback when the action is tapped', (tester) async {
+      var actions = 0;
+      final picked = <int>[];
+      await pumpBar(tester, centered(0, onSelected: picked.add, onAction: () => actions++));
+
+      await tester.tap(find.byKey(actionKey));
+
+      expect(actions, 1);
+      expect(picked, isEmpty);
+    });
+
+    testWidgets('keeps the indicator off the action', (tester) async {
+      await pumpBar(tester, centered(2));
+      await tester.pumpAndSettle();
+      final indicator = find.byKey(AppNavigationBar.indicatorKey);
+      final before = tester.getRect(indicator);
+      expect(before.center.dx, moreOrLessEquals(iconCenterX(tester, Icons.person), epsilon: 0.5));
+      expect(before.left, greaterThan(tester.getRect(find.byKey(AppNavigationBar.centerActionKey)).right));
+
+      await tester.tap(find.byKey(actionKey));
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(indicator), before);
+    });
+
+    testWidgets('selects destinations on both sides of the action', (tester) async {
+      final picked = <int>[];
+      await pumpBar(tester, centered(0, onSelected: picked.add));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Perfil'));
+      await tester.tap(find.text('Início'));
+      expect(picked, [2, 0]);
+
+      await pumpBar(tester, centered(2));
+      await tester.pumpAndSettle();
+      expect(indicatorCenterX(tester), moreOrLessEquals(iconCenterX(tester, Icons.person), epsilon: 0.5));
+    });
+
+    testWidgets('keeps using the Material bar without the action', (tester) async {
+      await pumpBar(tester, bar(0, (_) {}));
+
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byKey(AppNavigationBar.centerActionKey), findsNothing);
+    });
+
+    test('asserts centerAction and centerActionIndex come together and inside the bar', () {
+      AppNavigationBar build({Widget? action, int? index}) => AppNavigationBar(
+            destinations: destinations,
+            selectedIndex: 0,
+            onSelected: (_) {},
+            centerAction: action,
+            centerActionIndex: index,
+          );
+
+      expect(() => build(action: const Icon(Icons.add)), throwsAssertionError);
+      expect(() => build(index: 1), throwsAssertionError);
+      expect(() => build(action: const Icon(Icons.add), index: 0), throwsAssertionError);
+      expect(() => build(action: const Icon(Icons.add), index: destinations.length), throwsAssertionError);
+    });
+
+    testWidgets('fits the bar with the action at 200% text', (tester) async {
+      await pumpBar(tester, centered(1), textScale: 2);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(AppNavigationBar)).height, 80);
+    });
   });
 }

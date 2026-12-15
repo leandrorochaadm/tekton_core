@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0
+
+- `AppNavigationBar`: `centerAction`/`centerActionIndex` (ação central que não é destino).
+- `TabSwitcher`: troca de aba com crossfade e escala, estado final na hora com reduzir movimento.
+
 ## Não lançado
 
 Delight no estilo Duolingo: o padrão do movimento passa a ser brincalhão. Muda o comportamento padrão.

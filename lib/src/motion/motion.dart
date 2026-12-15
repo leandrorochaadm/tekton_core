@@ -24,6 +24,7 @@ export 'skeleton.dart';
 export 'state_switcher.dart';
 export 'step_indicator.dart';
 export 'success_check.dart';
+export 'tab_switcher.dart';
 export 'tilt_on_touch.dart';
 export 'value_switcher.dart';
 export 'word_reveal.dart';

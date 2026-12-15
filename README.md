@@ -39,6 +39,22 @@ import 'package:tekton_core/tekton_core.dart';
 | `AppCheckEmailScreen` | Tela "Confira seu e-mail", com reenvio e tempo de espera |
 | `AppResultScreen` | Tela cheia de resultado: sucesso, erro, aviso ou informação |
 | `AppOpacity` | Opacidades fixas, como o véu sobre a imagem de fundo |
+| `AppNavigationBar` | Barra de abas com indicador deslizante e ação central opcional |
+| `TabSwitcher` | Corpo das abas: troca com crossfade e escala, mantendo o estado de cada uma |
+
+Ação no meio da barra (não é destino) e corpo das abas:
+
+```dart
+AppNavigationBar(
+  destinations: destinations,
+  selectedIndex: index,
+  onSelected: select,
+  centerAction: AppFab(icon: AppIcons.add.regular, label: 'Adicionar', onPressed: add),
+  centerActionIndex: 2,
+);
+
+TabSwitcher(currentIndex: index, children: tabs);
+```
 
 ## Tema
 
