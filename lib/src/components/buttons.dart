@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -8,6 +9,7 @@ import '../motion/press_scale.dart';
 import '../motion/shake_on_error.dart';
 import '../motion/success_check.dart';
 import '../craft/app_shadows.dart';
+import '../theme/app_highlight_theme.dart';
 import '../theme/app_motion.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens.dart';
@@ -22,7 +24,19 @@ typedef AppAsyncCallback = FutureOr<void> Function();
 /// [dangerText] is the quiet destructive action: a text button in the error color, for a
 /// destructive action that is not the point of the screen ("Apagar conta" at the bottom of the
 /// settings). Its confirmation dialog then uses [danger].
-enum AppButtonVariant { primary, secondary, outline, text, danger, dangerText }
+///
+/// [highlight] is the optional call to action that stands out: flat fill with a shine band sweeping
+/// across it, a colored glow under it and a lift on hover. Its colors come from [AppHighlightTheme]
+/// (derived from the [ColorScheme] when the theme has none); its measures from [AppHighlightStyle].
+enum AppButtonVariant {
+  primary,
+  secondary,
+  outline,
+  text,
+  danger,
+  dangerText,
+  highlight,
+}
 
 /// Height and type size of an [AppButton]. Every size keeps a 48 tap target.
 enum AppButtonSize { small, medium, large }
@@ -65,6 +79,8 @@ class AppButton extends StatefulWidget {
     this.onError,
     this.errorTrigger,
     this.press,
+    this.highlightStyle = const AppHighlightStyle(),
+    this.loading = false,
   });
 
   /// Verb that says what happens ("Salvar", "Apagar"), no exclamation mark.
@@ -98,6 +114,14 @@ class AppButton extends StatefulWidget {
   /// How this button reacts to the press; null follows [AppMotion.buttonPress].
   final PressStyle? press;
 
+  /// Measures and options of the [AppButtonVariant.highlight] variant; ignored by the others.
+  final AppHighlightStyle highlightStyle;
+
+  /// Externally controlled loading: shows the inline spinner over the (invisible, width-keeping) label
+  /// and locks the button (no tap, no haptic) at full opacity, in every variant. Semantics report it
+  /// as disabled. It never doubles the spinner of an async [onPressed] that is also running.
+  final bool loading;
+
   @override
   State<AppButton> createState() => _AppButtonState();
 }
@@ -116,7 +140,7 @@ class _AppButtonState extends State<AppButton> {
   }
 
   Future<void> _handlePressed() async {
-    if (_phase != _ButtonPhase.idle) return;
+    if (_phase != _ButtonPhase.idle || widget.loading) return;
     final result = widget.onPressed?.call();
     if (result is! Future<void>) return;
     setState(() => _phase = _ButtonPhase.busy);
@@ -129,9 +153,7 @@ class _AppButtonState extends State<AppButton> {
     } finally {
       if (mounted) {
         setState(() {
-          _phase = succeeded && widget.showSuccess
-              ? _ButtonPhase.success
-              : _ButtonPhase.idle;
+          _phase = succeeded && widget.showSuccess ? _ButtonPhase.success : _ButtonPhase.idle;
           if (!succeeded) _failures++;
         });
       }
@@ -169,7 +191,9 @@ class _AppButtonState extends State<AppButton> {
   @override
   Widget build(BuildContext context) {
     final spec = _ButtonSpec.of(context, widget.variant, widget.size);
-    final idle = _phase == _ButtonPhase.idle;
+    // Controlled loading shows the busy overlay, unless the success check is on screen.
+    final phase = widget.loading && _phase == _ButtonPhase.idle ? _ButtonPhase.busy : _phase;
+    final idle = phase == _ButtonPhase.idle;
     final enabled = widget.onPressed != null;
     final style = spec.style(context, locked: !idle);
 
@@ -225,9 +249,8 @@ class _AppButtonState extends State<AppButton> {
             child: switcher,
           );
 
-    final overlay = switch (_phase) {
-      _ButtonPhase.idle =>
-        const SizedBox.shrink(key: ValueKey(_ButtonPhase.idle)),
+    final overlay = switch (phase) {
+      _ButtonPhase.idle => const SizedBox.shrink(key: ValueKey(_ButtonPhase.idle)),
       _ButtonPhase.busy => Center(
           key: const ValueKey(_ButtonPhase.busy),
           child: SizedBox.square(
@@ -258,35 +281,49 @@ class _AppButtonState extends State<AppButton> {
         ),
     };
 
-    Widget button = TextButton(
-      onPressed: enabled && idle ? _handlePressed : null,
-      style: style,
-      child: Semantics(
-        value: switch (_phase) {
-          _ButtonPhase.idle => null,
-          _ButtonPhase.busy => 'Carregando',
-          _ButtonPhase.success => widget.successLabel ?? 'Concluído',
-        },
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            AnimatedOpacity(
-              opacity: idle ? 1 : 0,
-              duration: context.duration((m) => m.fast),
-              alwaysIncludeSemantics: true,
-              child: label,
-            ),
-            Positioned.fill(
-              child: ExcludeSemantics(child: IconSwap(child: overlay)),
-            ),
-          ],
-        ),
+    final semanticsValue = switch (phase) {
+      _ButtonPhase.idle => null,
+      _ButtonPhase.busy => 'Carregando',
+      _ButtonPhase.success => widget.successLabel ?? 'Concluído',
+    };
+    final content = Semantics(
+      value: semanticsValue,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          AnimatedOpacity(
+            opacity: idle ? 1 : 0,
+            duration: context.duration((m) => m.fast),
+            alwaysIncludeSemantics: true,
+            child: label,
+          ),
+          Positioned.fill(
+            child: ExcludeSemantics(child: IconSwap(child: overlay)),
+          ),
+        ],
       ),
     );
+    final highlight = widget.variant == AppButtonVariant.highlight;
+    Widget button = highlight
+        ? _HighlightSurface(
+            label: widget.label,
+            style: widget.highlightStyle,
+            spec: spec,
+            onTap: enabled && idle ? _handlePressed : null,
+            enabled: enabled || !idle,
+            locked: !idle,
+            semanticsValue: semanticsValue,
+            child: content,
+          )
+        : TextButton(
+            onPressed: enabled && idle ? _handlePressed : null,
+            style: style,
+            child: content,
+          );
     if (widget.expand) {
       button = SizedBox(width: double.infinity, child: button);
     }
-    return ShakeOnError(
+    final result = ShakeOnError(
       trigger: widget.errorTrigger,
       haptic: AppHaptic.error,
       child: ShakeOnError(
@@ -299,6 +336,7 @@ class _AppButtonState extends State<AppButton> {
         ),
       ),
     );
+    return highlight ? _HighlightLift(lift: widget.highlightStyle.lift, child: result) : result;
   }
 }
 
@@ -321,6 +359,7 @@ class _ButtonSpec {
   ) {
     final c = context.colors;
     final text = context.text;
+    final highlight = AppHighlightTheme.of(context);
     final (Color background, Color foreground) = switch (variant) {
       AppButtonVariant.primary => (c.primary, c.onPrimary),
       AppButtonVariant.secondary => (
@@ -331,9 +370,9 @@ class _ButtonSpec {
       AppButtonVariant.text => (Colors.transparent, c.primary),
       AppButtonVariant.danger => (c.error, c.onError),
       AppButtonVariant.dangerText => (Colors.transparent, c.error),
+      AppButtonVariant.highlight => (highlight.base, highlight.onBase),
     };
-    final (double height, EdgeInsets padding, double icon, TextStyle? style) =
-        switch (size) {
+    final (double height, EdgeInsets padding, double icon, TextStyle? style) = switch (size) {
       AppButtonSize.small => (
           AppSizes.buttonSmall,
           const EdgeInsets.symmetric(
@@ -385,12 +424,10 @@ class _ButtonSpec {
   /// does not flash the disabled gray.
   ButtonStyle style(BuildContext context, {required bool locked}) {
     final c = context.colors;
-    final disabledBackground = background == Colors.transparent
-        ? Colors.transparent
-        : c.onSurface.withValues(alpha: 0.12);
+    final disabledBackground =
+        background == Colors.transparent ? Colors.transparent : c.onSurface.withValues(alpha: 0.12);
     final disabledForeground = c.onSurface.withValues(alpha: 0.38);
-    bool disabled(Set<WidgetState> states) =>
-        !locked && states.contains(WidgetState.disabled);
+    bool disabled(Set<WidgetState> states) => !locked && states.contains(WidgetState.disabled);
     return ButtonStyle(
       backgroundColor: WidgetStateProperty.resolveWith(
         (states) => disabled(states) ? disabledBackground : background,
@@ -402,8 +439,7 @@ class _ButtonSpec {
         if (states.contains(WidgetState.pressed)) {
           return foreground.withValues(alpha: 0.10);
         }
-        if (states.contains(WidgetState.hovered) ||
-            states.contains(WidgetState.focused)) {
+        if (states.contains(WidgetState.hovered) || states.contains(WidgetState.focused)) {
           return foreground.withValues(alpha: 0.08);
         }
         return null;
@@ -411,9 +447,7 @@ class _ButtonSpec {
       side: variant == AppButtonVariant.outline
           ? WidgetStateProperty.resolveWith(
               (states) => BorderSide(
-                color: disabled(states)
-                    ? c.onSurface.withValues(alpha: 0.12)
-                    : c.outline,
+                color: disabled(states) ? c.onSurface.withValues(alpha: 0.12) : c.outline,
                 width: AppSizes.borderThin,
               ),
             )
@@ -670,8 +704,7 @@ class AppFab extends StatelessWidget {
         ),
         duration: context.duration((m) => m.medium),
         curve: context.motion.pressRelease,
-        builder: (context, scale, child) =>
-            Transform.scale(scale: scale, child: child),
+        builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
         child: PressScale(
           enabled: onPressed != null,
           style: press ?? context.motion.buttonPress,
@@ -793,8 +826,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final dark = brightness == Brightness.dark;
     const inset = AppSpacing.s4;
-    final inner =
-        BorderRadius.circular(AppRadius.nested(AppRadius.standard, inset));
+    final inner = BorderRadius.circular(AppRadius.nested(AppRadius.standard, inset));
     final index = options.indexOf(selected);
     final count = options.length;
     final x = count <= 1 ? 0.0 : -1 + 2 * index / (count - 1);
@@ -819,12 +851,9 @@ class AppSegmentedControl<T> extends StatelessWidget {
                     heightFactor: 1,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: dark
-                            ? colors.surfaceContainerHighest
-                            : colors.surface,
+                        color: dark ? colors.surfaceContainerHighest : colors.surface,
                         borderRadius: inner,
-                        boxShadow:
-                            AppShadows.soft(Theme.of(context).colorScheme),
+                        boxShadow: AppShadows.soft(Theme.of(context).colorScheme),
                       ),
                     ),
                   ),
@@ -930,4 +959,272 @@ class _Segment extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Measures and options of [AppButtonVariant.highlight]. Everything has a default from the tokens,
+/// so an app only sets what its brand changes.
+@immutable
+class AppHighlightStyle {
+  const AppHighlightStyle({
+    this.height = AppSizes.buttonLarge,
+    this.radius = AppRadius.standard,
+    this.compactHeight = AppSizes.buttonMedium,
+    this.compactRadius = AppRadius.small,
+    this.fontWeight,
+    this.compact = false,
+    this.glow = true,
+    this.lift = AppSpacing.s4,
+    this.shineDuration = const Duration(milliseconds: 3200),
+  });
+
+  /// Minimum height (never below the 48 tap target).
+  final double height;
+  final double radius;
+
+  /// Height and radius used when [compact] is true (the button inside a search field, say).
+  final double compactHeight;
+  final double compactRadius;
+
+  /// Weight of the label; null keeps the theme's emphasis weight.
+  final FontWeight? fontWeight;
+
+  /// Smaller button: [compactHeight], [compactRadius] and less horizontal padding.
+  final bool compact;
+
+  /// Colored shadow under the button; turn off where it would be noise.
+  final bool glow;
+
+  /// How far the button rises on hover, in logical pixels.
+  final double lift;
+
+  /// One pass of the shine band.
+  final Duration shineDuration;
+}
+
+/// Raises [child] while the mouse is over it, with the spring curve of the motion tokens.
+class _HighlightLift extends StatefulWidget {
+  const _HighlightLift({required this.lift, required this.child});
+
+  final double lift;
+  final Widget child;
+
+  @override
+  State<_HighlightLift> createState() => _HighlightLiftState();
+}
+
+class _HighlightLiftState extends State<_HighlightLift> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final lift = _hovered && !context.reduceMotion ? -widget.lift : 0.0;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: context.duration((m) => m.fast),
+        curve: context.motion.pressRelease,
+        transform: Matrix4.translationValues(0, lift, 0),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Body of the highlight variant: shine, glow, focus ring, keyboard and semantics.
+class _HighlightSurface extends StatefulWidget {
+  const _HighlightSurface({
+    required this.label,
+    required this.style,
+    required this.spec,
+    required this.onTap,
+    required this.enabled,
+    required this.locked,
+    required this.semanticsValue,
+    required this.child,
+  });
+
+  final String label;
+
+  /// Spoken state while busy or done; null when idle.
+  final String? semanticsValue;
+  final AppHighlightStyle style;
+  final _ButtonSpec spec;
+
+  /// Null while disabled or busy.
+  final VoidCallback? onTap;
+
+  /// False when the caller passed no action (dimmed); busy only locks.
+  final bool enabled;
+  final bool locked;
+  final Widget child;
+
+  @override
+  State<_HighlightSurface> createState() => _HighlightSurfaceState();
+}
+
+class _HighlightSurfaceState extends State<_HighlightSurface> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.style.shineDuration,
+  );
+  bool _focused = false;
+
+  bool get _shining => widget.enabled && !widget.locked;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncShine();
+  }
+
+  @override
+  void didUpdateWidget(_HighlightSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _controller.duration = widget.style.shineDuration;
+    _syncShine();
+  }
+
+  void _syncShine() {
+    if (!_shining || context.reduceMotion) {
+      _controller
+        ..stop()
+        ..value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppHighlightTheme.of(context);
+    final style = widget.style;
+    final radius = BorderRadius.circular(
+      style.compact ? style.compactRadius : style.radius,
+    );
+    final height = style.compact ? style.compactHeight : style.height;
+    final onTap = widget.onTap;
+    final active = widget.enabled;
+    final textStyle = widget.spec.textStyle.copyWith(
+      color: colors.onBase,
+      fontWeight: style.fontWeight,
+    );
+    final body = ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: math.max(height, AppSizes.buttonMedium),
+        minWidth: AppSizes.buttonMedium,
+      ),
+      child: Padding(
+        padding: style.compact
+            ? const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s16,
+                vertical: AppSpacing.s8,
+              )
+            : widget.spec.padding,
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: IconTheme.merge(
+            data: IconThemeData(color: colors.onBase),
+            child: DefaultTextStyle.merge(style: textStyle, child: widget.child),
+          ),
+        ),
+      ),
+    );
+    // One node for the whole button: the label, the state and the tap action together.
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: widget.label,
+      value: widget.semanticsValue,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: FocusableActionDetector(
+        enabled: onTap != null,
+        mouseCursor: onTap != null ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        onShowFocusHighlight: (focused) => setState(() => _focused = focused),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              onTap?.call();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Opacity(
+            opacity: active ? 1 : 0.5,
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                border: _focused && onTap != null
+                    ? Border.all(
+                        color: colors.focusRing,
+                        width: AppSizes.borderFocus,
+                      )
+                    : null,
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  boxShadow: style.glow && active
+                      ? [
+                          BoxShadow(
+                            color: colors.shadow.withValues(alpha: 0.6),
+                            blurRadius: AppSpacing.s32,
+                            spreadRadius: -AppSpacing.s8,
+                            offset: const Offset(0, AppSpacing.s12),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: ClipRRect(
+                  borderRadius: radius,
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, child) => DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            // A slight diagonal, like a 110deg CSS gradient.
+                            begin: const Alignment(-1, -0.36),
+                            end: const Alignment(1, 0.36),
+                            colors: [colors.base, colors.shine, colors.base],
+                            stops: const [0.4, 0.5, 0.6],
+                            transform: _ShineSlide(_controller.value),
+                          ),
+                        ),
+                        child: child,
+                      ),
+                      child: body,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Moves the gradient from off the left edge to off the right edge as [t] goes 0 -> 1.
+class _ShineSlide extends GradientTransform {
+  const _ShineSlide(this.t);
+
+  final double t;
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) =>
+      Matrix4.translationValues(bounds.width * (t * 2 - 1) * 1.2, 0, 0);
 }

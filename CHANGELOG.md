@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.0
+
+- Added `AppButtonVariant.highlight`: call to action de destaque com faixa de brilho em loop (para com
+  reduzir movimento, desativado e carregando), sombra colorida (`glow`), sobe no hover, anel de foco por
+  teclado e semântica de toque. Herda do `AppButton` async com trava, tremor, check, troca de rótulo, haptic,
+  ícones, `expand` e alvo de 48.
+- Added `AppHighlightStyle` (`AppButton.highlightStyle`): altura, raio, peso, `compact`, `glow`, `lift`.
+- Added `AppHighlightTheme` (ThemeExtension opcional: `base`, `shine`, `onBase`, `shadow`, `focusRing`);
+  sem registro, as cores saem do `ColorScheme`. Retrocompatível: as outras variantes não mudam.
+- Added `AppButton.loading` (default `false`, backwards compatible): inline spinner over the invisible label
+  (same width), locked (no tap, no haptic), full opacity (not the 50% disabled look), disabled semantics,
+  in every variant. Does not double the spinner when an async `onPressed` is also running.
+
 ## 0.12.0
 
 - Added `showAppDialog`: o diálogo abre com fade + escala em mola, fecha mais rápido e, com reduzir
