@@ -1,0 +1,22 @@
+Estado/contrato (para states.md ou contracts.md na promocao):
+- StateSwitcher(state: Object, child, alignment = Alignment.topCenter)
+- ValueSwitcher(child, valueKey: Object? = null, direction = AxisDirection.up, alignment = Alignment.centerLeft)
+- IconSwap(child) sem outros parametros; chave do filho decide a troca.
+- TabSwitcher(currentIndex, children); assert 0 <= currentIndex < children.length (tab_switcher.dart:17)
+- appFadeThroughTransition: assinatura de transitionsBuilder (context, animation, secondaryAnimation, child)
+- Tokens usados do AppMotion: medium 250 ms, exit 150 ms, fast 150 ms; curvas emphasized, exitCurve, swap, enter.
+- Nao ha chave de erro nem enum de estado nestes widgets.
+
+Críticas (dono do projeto, 2026-12-17):
+Crítica 2026-12-17, S1: reduzir movimento ligado no meio de uma troca (estado, valor, ícone, aba) leva na hora ao estado final, e a troca em curso termina na hora.
+Crítica 2026-12-17, S2: na troca de estado o antigo sai aos 150 ms (`exit`) e o novo termina aos 250 ms (`medium`), com sobreposição possível entre 87,5 e 150 ms; vale também para o `ValueSwitcher`.
+Crítica 2026-12-17, S3: a primeira exibição do `StateSwitcher`, `ValueSwitcher` e `IconSwap` aparece direto, sem animação.
+Crítica 2026-12-17, S4: o filho que está saindo ignora toque e fica fora do leitor de tela.
+Crítica 2026-12-17, S5: aba escondida fica sem toque, sem foco e fora do leitor de tela; foco e teclado fecham ao trocar; a rolagem é mantida ao voltar.
+Crítica 2026-12-17, S6: troca no meio de outra mantém no máximo 2 visíveis (o que entrava vira o antigo, o que saía some na hora); `currentIndex` igual não anima.
+Crítica 2026-12-17, S7: durante a troca a área tem o tamanho do maior dos dois filhos e, ao fim, o do novo (pode haver pulo).
+Crítica 2026-12-17, S8: chave igual com filho diferente mostra o conteúdo novo na hora, sem animação; o filho que sai fica congelado.
+Crítica 2026-12-17, S9: com `valueKey` preenchido só ele decide a troca; a chave do filho é ignorada.
+Crítica 2026-12-17, S10: `direction` `left` com filho de 100 px desloca 40 px, valor novo vindo da direita e o antigo saindo para a esquerda (conferido no código); `down` com -40 px no novo.
+Crítica 2026-12-17, S11: o `state` precisa ter igualdade por valor; objeto sem igualdade recriado a cada reconstrução dispara a troca a cada reconstrução (comportamento atual, só registrado).
+Crítica 2026-12-17, S12: widget que sai da tela no meio de uma troca descarta tudo na hora, sem exceção; lista de abas trocada por outra de mesmo tamanho mantém o estado das abas.

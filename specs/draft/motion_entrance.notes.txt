@@ -1,0 +1,28 @@
+Estado e contrato (sem chave de erro no modulo):
+- Nenhum widget deste modulo devolve erro nem tem enum de estado proprio.
+- Contrato de tema lido por todos: `AppMotion` (medium 250 ms, fast 150 ms, exit 150 ms, pop 600 ms, ambient 2400 ms, staggerInterval 40 ms, enter, move, exitCurve, pressRelease) via `context.motion`; `context.reduceMotion` e `context.duration`.
+- Reveal: contrato de parametros child, id (Object?), delay (0), offsetY (12), duration (null = medium). Estado interno guardado no PageStorage com a chave privada `_RevealSeenKey(id)`.
+- DelayedReveal: child, wait (300 ms).
+- PopIn: child, delay (0), alignment (center).
+- ExpandReveal: expanded (obrigatorio), child; estados do controlador: dismissed (filho sai da arvore), forward, reverse, completed.
+- WordReveal: text (posicional), style, alignment (WrapAlignment.start), delay (0).
+- KenBurns: child, focus (Alignment.center).
+- Termos candidatos ao glossario: Reduzir movimento e Movimento do app (ja existem); novos: Entrada (Reveal), Revelar com espera (DelayedReveal), Estouro (PopIn), Seção expansível (ExpandReveal), Revelar palavras (WordReveal), Zoom lento (KenBurns).
+
+Esclarecimentos (dono do projeto):
+- Esclarecimento 2026-12-17, P1: reduzir movimento ligado com uma animacao em andamento, nos widgets que leem a opcao a cada mudanca (ExpandReveal, WordReveal): a animacao salta ao estado final na hora.
+- Esclarecimento 2026-12-17, P2: Reveal com offsetY negativo e permitido (o filho entra de cima).
+- Esclarecimento 2026-12-17, P3: o id do Reveal conta como ja tocado ao iniciar a entrada.
+
+Críticas (dono do projeto, 2026-12-17):
+Crítica 2026-12-17, E1: reduzir movimento ligado no meio da animação leva na hora ao estado final em Reveal, DelayedReveal (só o fade; o `wait` continua), PopIn e KenBurns (escala 1,0).
+Crítica 2026-12-17, E2: o `id` do Reveal vale enquanto a rota existir; com reduzir movimento marca como tocado ao montar; dois Reveal com o mesmo `id` na tela: o segundo aparece sem animar.
+Crítica 2026-12-17, E3: Reveal com `delay` negativo trata como 0; `duration` 0 respeita o `delay` e mostra o filho direto, sem fade.
+Crítica 2026-12-17, E4: durante o `delay` o Reveal mantém o filho `offsetY` abaixo e invisível; subida e fade começam juntos depois do `delay`.
+Crítica 2026-12-17, E5: durante o atraso o filho invisível fica inerte (sem toque, foco nem leitura de tela); PopIn e WordReveal ficam no estado inicial (escala 0,8, opacidade 0, ocupando espaço); no WordReveal o nó único de semântica continua (E7).
+Crítica 2026-12-17, E6: ExpandReveal acompanha mudança de altura do filho, tira o foco ao fechar, parte da altura atual com duração proporcional ao inverter, e aceita filho de altura 0.
+Crítica 2026-12-17, E7: WordReveal com texto vazio ou só espaços mostra vazio sem nó de semântica; sem limite de palavras; troca de texto reinicia tudo e refaz o `delay`; reduzido mostra o texto original; `alignment` igual animado e reduzido; nó único de semântica sempre.
+Crítica 2026-12-17, E8: o zoom do KenBurns começa ao inserir, sem esperar a imagem; escala 1,0 reduzida é exceção deliberada ao estado final; trocar o filho depois do zoom não reinicia e já nasce em 1,08.
+Crítica 2026-12-17, E9: DelayedReveal removido durante o `wait` ou o fade cancela tudo, sem aparecer e sem erro.
+Crítica 2026-12-17, E10: PopIn, WordReveal, KenBurns, DelayedReveal e Reveal sem `id` repetem a entrada a cada montagem (REQ-869).
+Crítica 2026-12-17, E11: parâmetro alterado depois de montado vale só na próxima montagem, salvo `text` do WordReveal e `expanded` do ExpandReveal (REQ-870).

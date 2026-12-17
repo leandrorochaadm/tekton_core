@@ -1,0 +1,14 @@
+lib/src/motion/animated_progress_bar.dart:42-45 e lib/src/motion/animated_progress_ring.dart:40-43: valor NaN passa pelo clamp e (NaN * 100).round() lança erro no build. Sem guarda nem teste. Pergunta: valor NaN deve virar 0, ou o erro é aceito?
+lib/src/motion/animated_progress_bar.dart:48: largura infinita (width: double.infinity); fora de pai com largura limitada o layout falha. Pergunta: a barra deve exigir largura limitada pelo pai (regra) ou ter largura própria?
+lib/src/motion/animated_progress_bar.dart e lib/src/motion/animated_progress_ring.dart: a barra não tem tom (usa primary direto) e o anel usa AppTone. Pergunta: a barra deve ganhar o parâmetro de tom como o anel?
+lib/src/motion/animated_progress_ring.dart:41-61: o conteúdo central do anel não é excluído da semântica (os outros 4 widgets excluem). Pergunta: o leitor de tela deve ler o texto do centro além do percentual?
+lib/src/motion/animated_count.dart:71,84-90: com duration Duration.zero fora de reduzir movimento, onDone pode disparar durante o build (hipótese, não reproduzida). Pergunta: duração zero deve usar o mesmo adiamento de um quadro do reduzir movimento?
+lib/src/motion/animated_count.dart:62: isInt vem de value, não de from; value 100.0 (double) envia decimais ao formatador. Pergunta: valor decimal sem fração deve ser tratado como inteiro?
+lib/src/motion/step_indicator.dart:24,44-48: current fora de 0 a count-1 não alonga ponto algum e o rótulo sai fora da faixa (current 5, count 3: "Passo 6 de 3"; current -1: "Passo 0 de 3"). Pergunta: current deve ser limitado a 0..count-1?
+lib/src/motion/step_indicator.dart:23: assert(count > 0) só vale em debug; em release count 0 gera linha vazia e rótulo "Passo 1 de 0". Pergunta: count 0 deve ser recusado também em release?
+lib/src/motion/step_indicator.dart:36-52: Row sem rolagem nem quebra; muitos passos estouram a largura do pai. Pergunta: qual o máximo de passos aceito?
+lib/src/motion/skeleton.dart:52: período de 1400 ms fixo no widget, fora dos tokens de AppMotion (CLAUDE.md pede token). Pergunta: criar token de duração para o brilho?
+lib/src/motion/skeleton.dart:123: _SlideGradient ignora textDirection; em direita para a esquerda o brilho ainda anda da esquerda para a direita. Pergunta: o brilho deve inverter o sentido?
+lib/src/motion/skeleton.dart:96-107: novo ShaderMask e novo shader a cada quadro. Pergunta: aceitável ou otimizar?
+test/motion/animated_count_test.dart:121-129: asserção fraca (>= 30). Pergunta: trocar por valor exato?
+test/motion/animated_progress_ring_test.dart:8-45: nenhum teste confere o valor desenhado do anel nem o clamp. Pergunta: adicionar teste de arco desenhado?

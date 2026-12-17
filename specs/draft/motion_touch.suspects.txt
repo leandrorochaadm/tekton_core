@@ -1,0 +1,12 @@
+lib/src/motion/press_scale.dart:127 - o parametro `scale` e ignorado quando style == PressStyle.squash e nenhum teste cobre a combinacao; e intencional?
+lib/src/motion/press_scale.dart:98 - didUpdateWidget zera _pressed sem setState e nao zera _tapOrigin; dedo na tela durante a desabilitacao deixa origem antiga. E acidente?
+lib/src/motion/hold_to_confirm.dart:44 - expressao `_fill;` sem efeito, so forca a criacao do controller; manter?
+lib/src/motion/hold_to_confirm.dart:55 - _fill.value = 0 apos confirmar; com o dedo ainda na tela o botao esvazia sem esperar soltar. E a regra?
+lib/src/motion/hold_to_confirm.dart:58 - _confirm toca success mesmo se onConfirmed virou nulo no meio do hold (_enabled nao e refeito em _onStatus). E acidente?
+lib/src/motion/tilt_on_touch.dart:81 - a == 0 pode nunca ser exato depois da mola; o Transform quase identidade ficaria na arvore. Confirmar por execucao.
+lib/src/motion/tilt_on_touch.dart:70 - sizeOf usa o context do LayoutBuilder, nao o do State; sem efeito observado. Manter?
+lib/src/motion/nudge_hint.dart:75 - reduzir movimento so e lido na primeira dependencia; mudanca posterior nao para nem inicia a dica. E a regra?
+lib/src/motion/nudge_hint.dart:84 - _stop nao tem caminho de reinicio; active voltando a true nao recomeca. E a regra? (virou pergunta no REQ-821)
+test/motion/nudge_hint_test.dart:56 - o teste do primeiro toque toca em 1 s, antes dos 2500 ms de espera, e passaria sem _stop; o teste prova a regra?
+lib/src/motion/app_haptic.dart:30 - achievement e error usam o mesmo heavyImpact apesar do doc falar em sensacoes por tipo de momento. E a regra?
+lib/src/motion/hold_to_confirm.dart:127 - Semantics onTap chama _confirm sem passar pelo preenchimento; e o comportamento documentado, sem teste de vibracao nesse caminho.

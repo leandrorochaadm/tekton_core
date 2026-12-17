@@ -1,0 +1,23 @@
+Estado/contrato (para states.md/contracts.md na promoção):
+- BreatheStyle: scale, float (breathe.dart:9-15).
+- AppHaptic usados: error=heavyImpact (shake, sem padrão), success=mediumImpact (pop, padrão), achievement=heavyImpact (burst, padrão). error e achievement produzem a mesma vibração.
+- Contrato dos gatilhos: ShakeOnError.trigger e CelebratePop.trigger comparam por ==; nulo e igual ao anterior não disparam; não é contador.
+- CelebrationBurst: play(bool, padrão true), onDone, particlesKey, haptic; burstPhase(valor) -> (índice 0..3, progresso).
+- Duração vem de AppMotion: pop 600 ms, celebration 3 s, slow 400 ms, ambient 2400 ms, ambientCycles 3. LivePulse (1600 ms) e ShakeOnError (360 ms) usam constante própria, fora do AppMotion.
+- Nenhum erro com chave; nenhuma persistência.
+
+Esclarecimentos (dono do projeto):
+- Esclarecimento 2026-12-17, P4: gatilho que muda para nulo nao vibra (so valor novo nao nulo vibra, como no salto).
+- Esclarecimento 2026-12-17, P5: gatilho que muda para valor menor (20 para 15) salta e vibra; qualquer valor novo nao nulo toca.
+
+Críticas (dono do projeto, 2026-12-17):
+- Crítica 2026-12-17, F1: reduzir movimento ligado no meio da animação leva na hora ao estado final (tremor 0 px, salto escala 1, check pronto, confete some e onDone no quadro seguinte, respiração em repouso); o pulso já reage.
+- Crítica 2026-12-17, F2: tremor com reduzir movimento só vibra quando o gatilho muda para valor novo e não nulo, igual ao salto (1 para nulo e 1 para 1 = 0 vibrações).
+- Crítica 2026-12-17, F3: o gatilho de tremor e salto precisa ter igualdade por valor; objeto sem igualdade recriado a cada reconstrução dispara a cada reconstrução (só registrado).
+- Crítica 2026-12-17, F4: nulo conta como valor anterior (10, nulo, 10 salta 2 vezes); gatilho a nulo e de volta a valor não nulo com efeito em curso recomeça do início e vibra de novo.
+- Crítica 2026-12-17, F5: uma vibração por mudança de gatilho, sem limite de intervalo; duas mudanças no mesmo quadro = um efeito e uma vibração, só o último valor conta.
+- Crítica 2026-12-17, F6: confete segue até o fim com play desligado, celebration 0 ms vale play desligado, remoção no instante do fim chama onDone, recriado descarta o antigo sem onDone, segundo plano segue o relógio, troca de celebration vale só para o próximo.
+- Crítica 2026-12-17, F7: widget recriado do zero repete check, confete e respiração (pop só com gatilho preenchido na criação não salta); duração trocada vale só para o próximo; virou REQ-1044.
+- Crítica 2026-12-17, F8: trocar estilo ou parâmetro da respiração com a tela aberta não muda nada; nova inserção respira de novo; LivePulse e respiração pausam fora de vista e retomam ao voltar.
+- Crítica 2026-12-17, F9: rótulo do SuccessCheck é "Concluído" por padrão e o app pode informar outro por parâmetro (parâmetro ainda não existe no código; requisito a implementar).
+- Crítica 2026-12-17, F10: encolhimento do salto termina aos 20% da duração e o pico fica aos 50% (celebrate_pop.dart), mantidos os cenários de 10%, 20% e 50%.

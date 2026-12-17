@@ -1,0 +1,24 @@
+Contrato / estado (para criar states.md ou contracts.md so na promocao)
+estado: PressStyle { shrink (padrao do PressScale), squash } - lib/src/theme/app_motion.dart:19-26
+estado: AppHaptic { tap, selection, success, achievement, error } - lib/src/motion/app_haptic.dart:9-33
+contrato: AppHaptic.play() -> Future<void>; a Future e descartada por todos os chamadores (press_scale.dart:81,93; hold_to_confirm.dart:59,65)
+contrato: NudgeHint.liftAt(Duration) -> double (visibleForTesting); NudgeHint.total = 15200 ms
+contrato: HoldToConfirm(label, onConfirmed?, icon?, tone = AppTone.danger); onConfirmed nulo = desabilitado
+contrato: PressScale(child, onTap?, enabled = true, scale?, haptic = true, style = PressStyle.shrink); onTap nulo = so efeito visual
+chave de erro: nenhuma neste modulo
+
+Críticas (dono do projeto, 2026-12-17):
+Crítica 2026-12-17, T1: reduzir movimento ligado no meio de uma animação leva a animação em curso ao estado final na hora (toque com mola: escala de toque sem animar; toque inclinado: inclinação 0; dica pulando: para com elevação 0 px; confirmar segurando mantém 1600 ms, só a animação visual muda).
+Crítica 2026-12-17, T2: toque com mola vibra (`AppHaptic.tap`) e chama `onTap` só ao soltar, e só se o dedo nunca passou de `kTouchSlop` (18 px) em nenhum momento do toque; `haptic` padrão é verdadeiro; REQ-804 e REQ-805 seguem a mesma regra.
+Crítica 2026-12-17, T3: `onConfirmed` nulo com o dedo pressionado cancela na hora (esvazia em 150 ms, estado desabilitado, sem confirmar); de nulo para definido com o dedo na tela só preenche após soltar e pressionar de novo.
+Crítica 2026-12-17, T4: depois de confirmar, o botão fica cheio até soltar e esvazia em 150 ms; nova segurada parte de zero; mover além de `kTouchSlop` esvazia sem chamar `onConfirmed` de novo; ação dupla é problema do app.
+Crítica 2026-12-17, T5: dica pulando: 700 ms é a rodada inteira (dois pulos de 350 ms), intervalo de 6 s do início de uma rodada ao início da seguinte; pico do 1º pulo 4,5 px e do 2º 1,5 px (lidos do código, amplitude base 6 px).
+Crítica 2026-12-17, T6: toque inclinado: a borda tocada afunda nos dois eixos; dedo fora do filho usa inclinação simétrica limitada a 0,12 rad com o sinal do lado do dedo.
+Crítica 2026-12-17, T7: estilo `squash` ignora `scale` (sempre largura 1,06 e altura 0,88); com reduzir movimento o `squash` mostra 1,06 e 0,88 na hora e o `shrink` mostra a escala informada em `scale`.
+Crítica 2026-12-17, T8: toque na dica pulando para tudo de vez em qualquer momento (espera, rodada ou intervalo).
+Crítica 2026-12-17, T9: toque com mola: `enabled` falso com o dedo pressionado devolve a escala a 1,0 com a mola de soltar, sem `onTap` e sem vibrar.
+Crítica 2026-12-17, T10: toque inclinado cancelado pelo sistema ou widget removido volta a inclinação a 0 com a mola `springBouncy`, igual a soltar; removido, nada fica pendente.
+Crítica 2026-12-17, T11: confirmar segurando: novo toque durante o esvaziamento parte de zero e exige 1600 ms; cancelamento pelo sistema ou app em segundo plano esvazia em 150 ms; sair da tela cancela sem `onConfirmed`; com vários dedos (confirmar segurando e toque inclinado) só o primeiro conta.
+Crítica 2026-12-17, T12: confirmar segurando com reduzir movimento: preenchimento continua visível e linear nos 1600 ms (800 ms = metade); só o esvaziamento é na hora.
+Crítica 2026-12-17, T13: dica pulando com `active` falso na inserção que vira verdadeiro começa com espera de 2500 ms contada da ativação, se nunca foi parada; parada por toque ou por `active` falso depois de iniciada não recomeça.
+Crítica 2026-12-17, T14: dica pulando removida da tela na espera ou na rodada cancela tudo, sem animação e sem pendência (REQ-826).

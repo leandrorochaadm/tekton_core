@@ -1,0 +1,11 @@
+lib/src/motion/breathe.dart:58-60 - Reduzir movimento ligado depois da montagem não para a respiração (retorna em _started e não há listener); LivePulse trata a troca (live_pulse.dart:36-44). Deve parar também? Sem teste.
+lib/src/motion/breathe.dart:49 - Linha `_controller;` sem efeito, só força criar o late final. Ramo morto ou aceitável?
+lib/src/motion/celebrate_pop.dart:70 - Curves.elasticOut cruza a escala 1,0 várias vezes antes do fim; a doc (l.42) diz "settle exactly at 1". O teste só confere o fim. Oscilar é desejado?
+lib/src/motion/celebration_burst.dart:30-31,86-88 - Doc diz que onDone sai "at once" sem nada a tocar; o código usa addPostFrameCallback (próximo quadro). Qual vale?
+lib/src/motion/celebration_burst.dart:210 - shouldRepaint compara a mesma lista e sempre devolve false; o repintar vem do repaint:. Remover?
+lib/src/motion/celebration_burst.dart:178,184 - Cada rajada termina com opacidade 0 e recomeça no centro: o confete some e reaparece 4 vezes em 3 s. É o desenho desejado?
+lib/src/motion/success_check.dart:57 - Rótulo "Concluído" fixo, sem parâmetro (white label/tradução). Deve ser parâmetro?
+test/motion/success_check_test.dart:32-46 e test/motion/live_pulse_test.dart:15-19 - O nome fala em cor personalizada, mas nenhuma asserção confere a cor. A cor deve ter teste?
+test/motion/celebration_burst_test.dart:63 - `rebuild.value++` não afeta o resultado da vibração. Linha sobrando?
+lib/src/motion/shake_on_error.dart:33 e lib/src/motion/shake_on_error.dart:15-16 - isInside só olha ancestrais, e não há teste dele em test/motion. Comportamento desejado?
+lib/src/motion/breathe.dart, lib/src/motion/celebration_burst.dart - Sem uso em lib/ fora do próprio arquivo (só testes). Manter na API pública?

@@ -1,0 +1,11 @@
+lib/src/motion/value_switcher.dart:42 | O comentario diz "a few pixels", mas _travel = 0.4 e fracao do tamanho do filho (16 px em 40 px de altura). O comentario esta errado ou o valor deveria ser em pixels?
+lib/src/motion/value_switcher.dart:66 | Sem valueKey e sem key no filho, a troca nao anima e a documentacao nao avisa. Deve haver assert ou aviso?
+lib/src/motion/tab_switcher.dart:48 | Duas trocas seguidas antes do fim: so existe um _leaving, entao a aba que saia some na hora, sem fade. E a regra?
+lib/src/motion/tab_switcher.dart:48 | A duracao usa context.motion.medium direto, nao context.duration; o ramo reduceMotion acima cobre, mas a regra fica duplicada. Unificar?
+lib/src/motion/tab_switcher.dart:12 | TabSwitcher nao tem nenhum uso em lib/ (so nos testes). Codigo sem consumidor: manter ou remover?
+lib/src/motion/app_fade_through_transition.dart:30 | Com reduzir movimento devolve o filho mas a rota segue com a duracao do chamador (exemplo do doc usa AppMotion().medium, que nao zera). A navegacao fica parada 250 ms sem efeito?
+lib/src/motion/app_fade_through_transition.dart:24 | appFadeThroughTransition nao tem nenhum uso em lib/ (so no teste). Manter ou remover?
+lib/src/motion/icon_swap.dart:57 | t.clamp(0.0, 1.0) e redundante, pois a curva swap fica em [0, 1]. Remover?
+lib/src/motion/state_switcher.dart:38 | _currentKey e campo mutavel escrito em build e lido no transitionBuilder; e a troca dupla (A, B, C antes do fim) nao tem teste. Intencional?
+test/motion/value_switcher_test.dart:43 | O teste "should support horizontal directions" aceita qualquer posicao a ate 50 px do repouso e nao distingue esquerda de direita; right nao confere posicao. Reforcar o teste?
+test/motion/app_fade_through_transition_test.dart:103 | O nome diz "from 0.95" mas o teste so confere intervalo no meio da animacao, nao o valor inicial.

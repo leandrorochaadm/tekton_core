@@ -1,0 +1,16 @@
+lib/src/motion/reveal.dart:60 - Com reduzir movimento ligado, `_seenBefore()` nao e chamado e o `id` nunca e gravado no PageStorage. Se o usuario desligar reduzir movimento e remontar o mesmo `id`, a entrada toca de novo. E a regra ou um erro?
+lib/src/motion/reveal.dart:67-73 - `duration: Duration.zero` com `delay` maior que zero gera `Interval(1, 1)`. O Flutter aceita begin igual a end? Qual deve ser o resultado (aparecer de uma vez no fim do atraso)?
+lib/src/motion/reveal.dart:126 - `hashCode` usa `Object.hash(_RevealSeenKey, id)` (o tipo, nao `runtimeType`/`this`). Funciona por causa do `id`, mas e intencional?
+lib/src/motion/pop_in.dart:58-59 - Se `delay + pop` for zero (so com `AppMotion(pop: Duration.zero)`), `start` divide por zero. Deve haver guarda como no `Reveal` (l.67-69)?
+lib/src/motion/pop_in.dart:56 - Com reduzir movimento ligado o `delay` e ignorado (aparece na hora), diferente do `DelayedReveal`, que espera. Os dois comportamentos sao intencionais?
+lib/src/motion/word_reveal.dart:54-55 e :123 - Texto com espaco duplo, tab ou quebra de linha e mostrado cru com reduzir movimento e remontado com um espaco entre palavras na animacao. A diferenca e aceita?
+lib/src/motion/word_reveal.dart:79-101 - Trocar o texto reinicia todas as palavras, inclusive as que nao mudaram; o teste (word_reveal_test.dart:57) tem nome "reveal the new words" mas so confere 'Maria'. A regra e reiniciar tudo ou so as novas?
+lib/src/motion/word_reveal.dart:6-7 - O comentario diz "share of the line height", mas `SlideTransition` usa fracao do proprio tamanho da palavra. Qual vale?
+lib/src/motion/word_reveal.dart:86 - Nao le `staggerLimit` (`AppMotion.staggerLimit`, 8): texto longo cresce sem limite. Deve haver limite de palavras animadas?
+lib/src/motion/word_reveal.dart:103-111 e :130 - `_textAlign` so vale no caminho sem animacao; no animado o alinhamento vem so do `Wrap`. Os dois caminhos devem alinhar igual (sem teste do caminho animado)?
+lib/src/motion/ken_burns.dart:12 - O comentario diz "zoom and drift", mas o codigo so aplica `Transform.scale`, sem deslocamento. A regra e so zoom?
+lib/src/motion/ken_burns.dart:10 - `_ambientsPerPass` fixo em 4 em vez de `AppMotion.ambientCycles` (padrao 3). Qual vale?
+lib/src/motion/ken_burns.dart:50-55 - Mudar reduzir movimento depois de montado nao para nem inicia o zoom (guarda `_started`). Deve reagir?
+test/motion/ken_burns_test.dart:32 - `find.byType(ClipRect), findsWidgets` pode casar com ClipRect de outro widget do app de teste; nao prova que o `KenBurns` recorta. O teste deve ser restrito ao `KenBurns`?
+lib/src/motion/delayed_reveal.dart, pop_in.dart, word_reveal.dart - Nenhum uso em `lib/` fora de `motion/`; sem `didUpdateWidget` para `wait`/`delay`. A entrada "uma vez so, ao montar" e a regra?
+lib/src/motion/expand_reveal.dart:28-30 e :53 - `setState` no status `dismissed`, que com reduzir movimento pode disparar durante `didUpdateWidget`. Sem assert explicito de ausencia de excecao; confirmar que e seguro.

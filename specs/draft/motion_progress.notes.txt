@@ -1,0 +1,23 @@
+Estado/contrato (para states.md/contracts.md na promoção; sem chave de erro no código):
+- AnimatedProgressBar(value: double, height = 6, color?, backgroundColor?, duration?, semanticsLabel?)
+- AnimatedProgressRing(value: double, size = AppSizes.illustration (112), tone = AppTone.success, child?, semanticLabel?)
+- AnimatedCount(value: num, format: String Function(num), from?: num, onDone?: VoidCallback, style?, duration?, textScaler?)
+- AppStepIndicator(count: int (> 0), current: int base 0)
+- SkeletonBox(width?, height = 16, radius = 8) ; Skeleton(child, enabled = true)
+- Constantes locais: _strokeShare 0.1 (anel), _activeWidthFactor 3 (passos), _period 1400 ms (skeleton), brilho alpha 0.55 com stops 0.35/0.5/0.65.
+- Rótulos de tela: "Passo X de Y", "Carregando".
+- Sem enum de estado nem chave de erro.
+
+Críticas (dono do projeto, 2026-12-17):
+Crítica 2026-12-17, P1: reduzir movimento ligado no meio de uma animação vai na hora ao estado final (barra, anel, contagem com aviso de fim no quadro seguinte, passos); Skeleton já para na hora.
+Crítica 2026-12-17, P2: aviso de fim com reduzir movimento sai só quando haveria contagem; valor sem valor inicial dá 0 chamadas.
+Crítica 2026-12-17, P3: passo atual fora de 0 a total-1 é limitado ao primeiro ou ao último; total 0 sem pontos e sem anúncio; total 1 um ponto alongado; total que muda segue a animação da nova largura.
+Crítica 2026-12-17, P4: NaN e infinito negativo valem 0 e infinito positivo vale 1 na barra e no anel; contagem trata valor não finito como 0.
+Crítica 2026-12-17, P5: mudança de valor no meio da animação parte do ponto já desenhado, sem salto (barra, anel, passos).
+Crítica 2026-12-17, P6: duração zero vira o valor na hora, negativa vale zero; contagem com duração 0 e valor inicial diferente chama o aviso de fim uma vez.
+Crítica 2026-12-17, P7: com valor e valor inicial de tipos diferentes, só o valor final define se o formatador recebe inteiros ou decimais.
+Crítica 2026-12-17, P8: barra (altura 6, cores do tema) e anel (tamanho 112) ganham regra própria (REQ-1078 e REQ-1079); anel sem rótulo anuncia só o percentual; primeira exibição do anel sem animar.
+Crítica 2026-12-17, P9: ligar e desligar o Skeleton muda só a aparência, mantém o estado do conteúdo, brilho recomeça da esquerda, some na hora ao desligar e mantém o mesmo espaço.
+Crítica 2026-12-17, P10: contagem anuncia o valor final uma vez, como região viva, também na primeira exibição e na troca com reduzir movimento.
+Crítica 2026-12-17, P11: barra e anel recriados do zero mostram o valor sem animar; contagem recriada com valor inicial repete a contagem e o aviso de fim.
+Crítica 2026-12-17, P12: percentual anunciado é o do valor final informado, limitado a 0..1 e arredondado ao inteiro mais próximo (0,996 vira 100%).
