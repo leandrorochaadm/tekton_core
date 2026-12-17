@@ -7,6 +7,7 @@ import '../icons/app_icons.dart';
 import '../motion/app_haptic.dart';
 import '../motion/shake_on_error.dart';
 import '../theme/tokens.dart';
+import 'focus_glow.dart';
 
 /// Text field with a clear button, a floating label and a disabled state.
 ///
@@ -437,12 +438,10 @@ class _AppTextFieldState extends State<AppTextField> {
   FocusNode? _ownFocusNode;
   TextEditingController? _ownController;
 
-  FocusNode get _focusNode =>
-      widget.focusNode ?? (_ownFocusNode ??= FocusNode());
+  FocusNode get _focusNode => widget.focusNode ?? (_ownFocusNode ??= FocusNode());
 
   TextEditingController get _controller =>
-      widget.controller ??
-      (_ownController ??= TextEditingController(text: widget.initialValue));
+      widget.controller ?? (_ownController ??= TextEditingController(text: widget.initialValue));
 
   @override
   void didUpdateWidget(AppTextField oldWidget) {
@@ -494,12 +493,8 @@ class _AppTextFieldState extends State<AppTextField> {
         // Neither a disabled nor an unavailable field shows the clear button —
         // the button is a bare InkWell, so the decorator does not mute it, and a
         // tap would erase a value the user cannot retype.
-        final Widget? clear = widget.enabled &&
-                !isDisabled &&
-                widget.showClearButton &&
-                controller.text.isNotEmpty
-            ? buttonClear
-            : null;
+        final Widget? clear =
+            widget.enabled && !isDisabled && widget.showClearButton && controller.text.isNotEmpty ? buttonClear : null;
         // The slot is only taken when this widget has something to put in it;
         // otherwise the null below leaves the caller's own suffixIcon — or no
         // suffixIcon at all — untouched by the copyWith.
@@ -509,10 +504,9 @@ class _AppTextFieldState extends State<AppTextField> {
         // `SizedBox.shrink()` in the slot spends 48 pt showing nothing. On a
         // column narrow enough to turn the clear button off, that is half the
         // field.
-        final Widget? suffix =
-            clear ?? (widget.showSuffixIcon ? iconChevronRight : null);
+        final Widget? suffix = clear ?? (widget.showSuffixIcon ? iconChevronRight : null);
 
-        final field = TextFormField(
+        final input = TextFormField(
           validator: widget.validator,
           controller: controller,
           enabled: widget.enabled && !isDisabled,
@@ -535,10 +529,8 @@ class _AppTextFieldState extends State<AppTextField> {
           decoration: (widget.decoration ?? const InputDecoration()).copyWith(
             floatingLabelBehavior: FloatingLabelBehavior.always,
             filled: true,
-            fillColor: isDisabled
-                ? (widget.disabledFillColor ??
-                    Theme.of(context).colorScheme.surfaceContainerHighest)
-                : null,
+            fillColor:
+                isDisabled ? (widget.disabledFillColor ?? Theme.of(context).colorScheme.surfaceContainerHighest) : null,
             hintText: widget.hintText,
             labelText: widget.labelText ?? widget.hintText,
             errorText: widget.errorText,
@@ -555,6 +547,11 @@ class _AppTextFieldState extends State<AppTextField> {
               widget.onChanged?.call(value);
             }
           },
+        );
+        final field = FocusGlow(
+          focusNode: _focusNode,
+          enabled: widget.enabled && !isDisabled && widget.errorText == null,
+          child: input,
         );
         if (ShakeOnError.isInside(context)) return field;
         return ShakeOnError(

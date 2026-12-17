@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../components/buttons.dart';
+import '../../components/selection.dart';
 import '../../motion/expand_reveal.dart';
 import '../../motion/app_haptic.dart';
 import '../../motion/shake_on_error.dart';
@@ -37,6 +38,8 @@ class AppLoginScreen extends StatefulWidget {
     this.footer,
     this.extraActions = const [],
     this.initialEmail,
+    this.onRememberMeChanged,
+    this.initialRememberMe = false,
     this.texts = const AppLoginTexts(),
   });
 
@@ -55,6 +58,15 @@ class AppLoginScreen extends StatefulWidget {
   /// The app's own actions (social sign in), shown below the main button.
   final List<Widget> extraActions;
   final String? initialEmail;
+
+  /// Shows the "remember me" check box when not null; called with the new value on each toggle.
+  ///
+  /// The screen only reports the choice: the app keeps it and decides what remembering means
+  /// (session lifetime, saved e-mail) when [onSignIn] runs.
+  final ValueChanged<bool>? onRememberMeChanged;
+
+  /// Starting value of the "remember me" check box.
+  final bool initialRememberMe;
   final AppLoginTexts texts;
 
   @override
@@ -62,8 +74,7 @@ class AppLoginScreen extends StatefulWidget {
 }
 
 class _AppLoginScreenState extends State<AppLoginScreen> {
-  late final TextEditingController _emailController =
-      TextEditingController(text: widget.initialEmail);
+  late final TextEditingController _emailController = TextEditingController(text: widget.initialEmail);
   final TextEditingController _passwordController = TextEditingController();
   final FocusNode _emailFocus = FocusNode();
   final FocusNode _passwordFocus = FocusNode();
@@ -78,6 +89,7 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
   /// Null until the first failed submit; each new value shakes the form.
   int? _failureCount;
   bool _submitting = false;
+  late bool _rememberMe = widget.initialRememberMe;
 
   @override
   void dispose() {
@@ -86,6 +98,11 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
     _emailFocus.dispose();
     _passwordFocus.dispose();
     super.dispose();
+  }
+
+  void _onRememberMeChanged(bool value) {
+    setState(() => _rememberMe = value);
+    widget.onRememberMeChanged?.call(value);
   }
 
   void _onEmailChanged(String value) {
@@ -158,6 +175,7 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
     final passwordError = _passwordError;
     final onForgotPassword = widget.onForgotPassword;
     final onSignUp = widget.onSignUp;
+    final onRememberMeChanged = widget.onRememberMeChanged;
 
     return AppAuthScaffold(
       logo: widget.logo,
@@ -187,9 +205,7 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
                     textCapitalization: TextCapitalization.none,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.email],
-                    errorText: emailError == null
-                        ? null
-                        : texts.fieldErrors.messageFor(emailError),
+                    errorText: emailError == null ? null : texts.fieldErrors.messageFor(emailError),
                     onChanged: (value) => _onEmailChanged(value ?? ''),
                     onSubmitted: (_) => _passwordFocus.requestFocus(),
                   ),
@@ -200,24 +216,50 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
                     labelText: texts.passwordLabel,
                     autofillHints: const [AutofillHints.password],
                     textInputAction: TextInputAction.done,
-                    errorText: passwordError == null
-                        ? null
-                        : texts.fieldErrors.messageFor(passwordError),
+                    errorText: passwordError == null ? null : texts.fieldErrors.messageFor(passwordError),
                     onChanged: _onPasswordChanged,
                     onSubmitted: (_) => _submit(),
                   ),
                 ],
               ),
             ),
-            if (onForgotPassword != null) ...[
+            if (onForgotPassword != null || onRememberMeChanged != null) ...[
               const SizedBox(height: AppSpacing.s8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: AppButton(
-                  label: texts.forgotPassword,
-                  variant: AppButtonVariant.text,
-                  onPressed: onForgotPassword,
-                ),
+              Wrap(
+                alignment: onRememberMeChanged == null ? WrapAlignment.end : WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (onRememberMeChanged != null)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppCheckbox(
+                          value: _rememberMe,
+                          semanticLabel: texts.rememberMe,
+                          onChanged: _onRememberMeChanged,
+                        ),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            AppHaptic.selection.play();
+                            _onRememberMeChanged(!_rememberMe);
+                          },
+                          child: ExcludeSemantics(
+                            child: Text(
+                              texts.rememberMe,
+                              style: context.text.bodyMedium,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  if (onForgotPassword != null)
+                    AppButton(
+                      label: texts.forgotPassword,
+                      variant: AppButtonVariant.text,
+                      onPressed: onForgotPassword,
+                    ),
+                ],
               ),
             ],
             ExpandReveal(
@@ -228,8 +270,7 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
                   liveRegion: true,
                   child: Text(
                     _lastSubmitError,
-                    style: context.text.bodyMedium
-                        ?.copyWith(color: context.colors.error),
+                    style: context.text.bodyMedium?.copyWith(color: context.colors.error),
                     textAlign: TextAlign.center,
                   ),
                 ),

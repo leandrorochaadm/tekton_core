@@ -10,12 +10,10 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: field)));
   }
 
-  TextField textField(WidgetTester tester) =>
-      tester.widget<TextField>(find.byType(TextField));
+  TextField textField(WidgetTester tester) => tester.widget<TextField>(find.byType(TextField));
 
   Iterable<MethodCall> finishCalls(WidgetTester tester) =>
-      tester.testTextInput.log
-          .where((c) => c.method == 'TextInput.finishAutofillContext');
+      tester.testTextInput.log.where((c) => c.method == 'TextInput.finishAutofillContext');
 
   group('AppPasswordField', () {
     testWidgets('should start hidden with the password setup', (tester) async {
@@ -31,8 +29,7 @@ void main() {
       expect(find.byTooltip('Mostrar senha'), findsOneWidget);
     });
 
-    testWidgets('should toggle visibility and reset autofill on every eye tap',
-        (tester) async {
+    testWidgets('should toggle visibility and reset autofill on every eye tap', (tester) async {
       await pumpField(tester, const AppPasswordField());
 
       await tester.tap(find.byTooltip('Mostrar senha'));
@@ -49,8 +46,7 @@ void main() {
       expect(finishCalls(tester).map((c) => c.arguments), [false, false]);
     });
 
-    testWidgets('should swap the eye icon from AppIcons on every tap',
-        (tester) async {
+    testWidgets('should swap the eye icon from AppIcons on every tap', (tester) async {
       await pumpField(tester, const AppPasswordField());
 
       expect(find.byIcon(AppIcons.eye.regular), findsOneWidget);
@@ -94,8 +90,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('should use the given label, error and autofill hints',
-        (tester) async {
+    testWidgets('should use the given label, error and autofill hints', (tester) async {
       await pumpField(
         tester,
         const AppPasswordField(
@@ -133,8 +128,7 @@ void main() {
       expect(submitted, 'secret');
     });
 
-    testWidgets('should disable the field and the eye when not enabled',
-        (tester) async {
+    testWidgets('should disable the field and the eye when not enabled', (tester) async {
       await pumpField(tester, const AppPasswordField(enabled: false));
 
       expect(textField(tester).enabled, isFalse);
@@ -142,8 +136,7 @@ void main() {
       expect(eye.onPressed, isNull);
     });
 
-    testWidgets('should drop its own controller when one comes from outside',
-        (tester) async {
+    testWidgets('should drop its own controller when one comes from outside', (tester) async {
       final controller = TextEditingController(text: 'outside');
       addTearDown(controller.dispose);
 
@@ -162,5 +155,25 @@ void main() {
 
       expect(textField(tester).obscureText, isFalse);
     });
+  });
+
+  testWidgets('should glow while the password field is focused', (tester) async {
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await pumpField(tester, AppPasswordField(focusNode: focus));
+    double alpha() {
+      final box = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(AppPasswordField),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      return (box.decoration! as BoxDecoration).boxShadow!.first.color.a;
+    }
+
+    expect(alpha(), 0);
+    focus.requestFocus();
+    await tester.pumpAndSettle();
+    expect(alpha(), closeTo(AppOpacity.focusGlow, 0.01));
   });
 }

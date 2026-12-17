@@ -41,8 +41,7 @@ void main() {
     ) async {
       await pumpField(tester, const AppTextField(hintText: 'Descrição'));
 
-      final decoration =
-          tester.widget<TextField>(find.byType(TextField)).decoration!;
+      final decoration = tester.widget<TextField>(find.byType(TextField)).decoration!;
       expect(decoration.labelText, 'Descrição');
       expect(decoration.hintText, 'Descrição');
     });
@@ -53,8 +52,7 @@ void main() {
         const AppTextField(labelText: 'E-mail', hintText: 'voce@exemplo.com'),
       );
 
-      final decoration =
-          tester.widget<TextField>(find.byType(TextField)).decoration!;
+      final decoration = tester.widget<TextField>(find.byType(TextField)).decoration!;
       expect(decoration.labelText, 'E-mail');
       expect(decoration.hintText, 'voce@exemplo.com');
     });
@@ -565,8 +563,7 @@ void main() {
     testWidgets('should keep errorMaxLines so a long message is shown whole', (
       tester,
     ) async {
-      const String message =
-          'Informe a descrição do produto com pelo menos três palavras '
+      const String message = 'Informe a descrição do produto com pelo menos três palavras '
           'para que ela apareça inteira na etiqueta impressa da prateleira.';
 
       await pumpField(
@@ -582,10 +579,7 @@ void main() {
 
       expect(find.text(message), findsOneWidget);
       expect(
-        tester
-            .widget<TextField>(find.byType(TextField))
-            .decoration!
-            .errorMaxLines,
+        tester.widget<TextField>(find.byType(TextField)).decoration!.errorMaxLines,
         3,
       );
       expect(tester.takeException(), isNull);
@@ -645,10 +639,7 @@ void main() {
         );
 
         expect(
-          tester
-              .widget<TextField>(find.byType(TextField))
-              .decoration!
-              .fillColor,
+          tester.widget<TextField>(find.byType(TextField)).decoration!.fillColor,
           const Color(0xFF112233),
         );
       },
@@ -694,10 +685,7 @@ void main() {
         // Empty means absent, not an empty widget: `InputDecorator` reserves 48 pt
         // for whatever sits in this slot.
         expect(
-          tester
-              .widget<TextField>(find.byType(TextField))
-              .decoration!
-              .suffixIcon,
+          tester.widget<TextField>(find.byType(TextField)).decoration!.suffixIcon,
           isNull,
         );
       },
@@ -912,8 +900,7 @@ void main() {
   });
 
   group('AppTextField factories', () {
-    final Map<String, AppTextField Function()> factories =
-        <String, AppTextField Function()>{
+    final Map<String, AppTextField Function()> factories = <String, AppTextField Function()>{
       'unit': () => AppTextField.unit(
             spec: UnitSpec.weight,
             initialValue: '1.000,000',
@@ -962,8 +949,7 @@ void main() {
           ),
     };
 
-    for (final MapEntry<String, AppTextField Function()> entry
-        in factories.entries) {
+    for (final MapEntry<String, AppTextField Function()> entry in factories.entries) {
       testWidgets(
         '${entry.key} should build without focusNode, controller or hintText and forward every parameter',
         (tester) async {
@@ -987,8 +973,7 @@ void main() {
   });
 
   group('AppTextField error effect', () {
-    Future<void> pump(WidgetTester tester, Widget child) =>
-        tester.pumpWidget(MaterialApp(home: Scaffold(body: child)));
+    Future<void> pump(WidgetTester tester, Widget child) => tester.pumpWidget(MaterialApp(home: Scaffold(body: child)));
 
     testWidgets('should shake and vibrate when the error appears', (
       tester,
@@ -1022,6 +1007,61 @@ void main() {
       expect(find.byType(ShakeOnError), findsOneWidget);
       expect(haptics, isEmpty);
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('focus glow', () {
+    Future<double> glowAlpha(WidgetTester tester) async {
+      final box = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(AppTextField),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      final decoration = box.decoration! as BoxDecoration;
+      return decoration.boxShadow!.first.color.a;
+    }
+
+    testWidgets('should glow with the primary color while focused', (tester) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(colorScheme: const ColorScheme.light()),
+          home: Scaffold(
+            body: AppTextField(focusNode: focus, labelText: 'Nome'),
+          ),
+        ),
+      );
+      expect(await glowAlpha(tester), 0);
+
+      focus.requestFocus();
+      await tester.pumpAndSettle();
+      expect(await glowAlpha(tester), closeTo(AppOpacity.focusGlow, 0.01));
+
+      focus.unfocus();
+      await tester.pumpAndSettle();
+      expect(await glowAlpha(tester), 0);
+    });
+
+    testWidgets('should not glow while an error shows', (tester) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AppTextField(
+              focusNode: focus,
+              labelText: 'Nome',
+              errorText: 'Preencha este campo.',
+            ),
+          ),
+        ),
+      );
+      focus.requestFocus();
+      await tester.pumpAndSettle();
+
+      expect(await glowAlpha(tester), 0);
     });
   });
 }

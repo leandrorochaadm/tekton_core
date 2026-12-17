@@ -4,13 +4,7 @@ import 'package:flutter/painting.dart';
 
 /// 4 pt spacing scale. Widgets never use loose numbers for padding or gaps.
 abstract final class AppSpacing {
-  static const s4 = 4.0,
-      s8 = 8.0,
-      s12 = 12.0,
-      s16 = 16.0,
-      s24 = 24.0,
-      s32 = 32.0,
-      s48 = 48.0;
+  static const s4 = 4.0, s8 = 8.0, s12 = 12.0, s16 = 16.0, s24 = 24.0, s32 = 32.0, s48 = 48.0;
 }
 
 /// The single radius chosen in the visual direction, plus the pill shape for chips.
@@ -30,8 +24,7 @@ abstract final class AppRadius {
   /// `inner = outer - padding`, floored at [nestedMin]. Same radius on both layers makes the
   /// gap look thicker at the corners. Past 24 of padding the two layers read as separate
   /// surfaces: pick each radius on its own instead.
-  static double nested(double outer, double padding) =>
-      math.max(outer - padding, nestedMin);
+  static double nested(double outer, double padding) => math.max(outer - padding, nestedMin);
 }
 
 /// Fixed paddings shared by the theme.
@@ -51,6 +44,10 @@ abstract final class AppSizes {
   static const illustration = 112.0;
   static const borderThin = 1.0;
   static const borderFocus = 2.0;
+
+  /// Glow around a focused text field.
+  static const focusGlowBlur = 12.0;
+  static const focusGlowSpread = 1.0;
 
   /// Inner outline drawn over images so their edge holds on any background (see ImageOutline).
   static const imageOutline = 1.0;
@@ -129,4 +126,7 @@ abstract final class AppAspectRatio {
 abstract final class AppOpacity {
   /// `scrim` veil over a background image: keeps the form readable over any photo.
   static const veil = 0.55;
+
+  /// Glow around a focused text field.
+  static const focusGlow = 0.22;
 }

@@ -31,23 +31,16 @@ Finder get _password => find.byType(AppPasswordField);
 Finder get _submit => find.widgetWithText(AppButton, 'Entrar');
 
 /// The button's outer render object takes no hit test entry, so taps aim at its label.
-Finder get _submitLabel =>
-    find.descendant(of: _submit, matching: find.text('Entrar'));
+Finder get _submitLabel => find.descendant(of: _submit, matching: find.text('Entrar'));
 
-Finder _editable(Finder field) =>
-    find.descendant(of: field, matching: find.byType(EditableText));
+Finder _editable(Finder field) => find.descendant(of: field, matching: find.byType(EditableText));
 
-bool _hasFocus(WidgetTester tester, Finder field) =>
-    tester.widget<EditableText>(_editable(field)).focusNode.hasFocus;
+bool _hasFocus(WidgetTester tester, Finder field) => tester.widget<EditableText>(_editable(field)).focusNode.hasFocus;
 
-bool _obscured(WidgetTester tester) =>
-    tester.widget<EditableText>(_editable(_password)).obscureText;
+bool _obscured(WidgetTester tester) => tester.widget<EditableText>(_editable(_password)).obscureText;
 
-Iterable<MethodCall> _autofillResets(WidgetTester tester) =>
-    tester.testTextInput.log.where(
-      (call) =>
-          call.method == 'TextInput.finishAutofillContext' &&
-          call.arguments == false,
+Iterable<MethodCall> _autofillResets(WidgetTester tester) => tester.testTextInput.log.where(
+      (call) => call.method == 'TextInput.finishAutofillContext' && call.arguments == false,
     );
 
 Object? _shakeTrigger(WidgetTester tester) => tester
@@ -93,8 +86,7 @@ Future<void> _pressDone(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('should call onSignIn with trimmed email when form is valid',
-      (tester) async {
+  testWidgets('should call onSignIn with trimmed email when form is valid', (tester) async {
     final completer = Completer<String?>();
     final signIn = await _pumpLogin(tester, answer: () => completer.future);
     await _fill(tester, email: '  ana@x.com ');
@@ -110,9 +102,7 @@ void main() {
     expect(_shakeTrigger(tester), isNull);
   });
 
-  testWidgets(
-      'should show returned message and reset autofill when sign in fails',
-      (tester) async {
+  testWidgets('should show returned message and reset autofill when sign in fails', (tester) async {
     await _pumpLogin(tester, answer: () async => _wrongCredentials);
     await _fill(tester);
     expect(_shakeTrigger(tester), isNull);
@@ -130,8 +120,7 @@ void main() {
     );
   });
 
-  testWidgets('should show unexpected error when the returned message is blank',
-      (tester) async {
+  testWidgets('should show unexpected error when the returned message is blank', (tester) async {
     await _pumpLogin(tester, answer: () async => '  ');
     await _fill(tester);
 
@@ -140,8 +129,7 @@ void main() {
     expect(find.text(_unexpected), findsOneWidget);
   });
 
-  testWidgets('should show unexpected error and report when onSignIn throws',
-      (tester) async {
+  testWidgets('should show unexpected error and report when onSignIn throws', (tester) async {
     await _pumpLogin(tester, answer: () async => throw StateError('boom'));
     await _fill(tester);
 
@@ -164,8 +152,7 @@ void main() {
     expect(_hasFocus(tester, _email), isTrue);
   });
 
-  testWidgets('should show invalid email when email has no at sign',
-      (tester) async {
+  testWidgets('should show invalid email when email has no at sign', (tester) async {
     final signIn = await _pumpLogin(tester);
     await _fill(tester, email: 'ana.x.com');
 
@@ -176,8 +163,7 @@ void main() {
     expect(_shakeTrigger(tester), isNull);
   });
 
-  testWidgets('should not call onSignIn when password is empty',
-      (tester) async {
+  testWidgets('should not call onSignIn when password is empty', (tester) async {
     final signIn = await _pumpLogin(tester);
     await _fill(tester, password: '');
 
@@ -188,8 +174,7 @@ void main() {
     expect(_hasFocus(tester, _password), isTrue);
   });
 
-  testWidgets('should focus first invalid field when both are empty',
-      (tester) async {
+  testWidgets('should focus first invalid field when both are empty', (tester) async {
     final signIn = await _pumpLogin(tester);
 
     await _tapSubmit(tester);
@@ -217,8 +202,7 @@ void main() {
     expect(signIn.calls, [('ana@x.com', ' segredo1 ')]);
   });
 
-  testWidgets('should call onSignIn once when submitted twice while busy',
-      (tester) async {
+  testWidgets('should call onSignIn once when submitted twice while busy', (tester) async {
     final completer = Completer<String?>();
     final signIn = await _pumpLogin(tester, answer: () => completer.future);
     await _fill(tester);
@@ -246,8 +230,7 @@ void main() {
     expect(signIn.calls, [('ana@x.com', 'segredo1')]);
   });
 
-  testWidgets('should clear error message when a field changes',
-      (tester) async {
+  testWidgets('should clear error message when a field changes', (tester) async {
     await _pumpLogin(tester, answer: () async => _wrongCredentials);
     await _fill(tester);
 
@@ -265,8 +248,7 @@ void main() {
     }
   });
 
-  testWidgets('should clear field error as soon as the email becomes valid',
-      (tester) async {
+  testWidgets('should clear field error as soon as the email becomes valid', (tester) async {
     await _pumpLogin(tester);
     await _fill(tester, email: 'ana');
     await _tapSubmit(tester);
@@ -284,9 +266,7 @@ void main() {
     expect(find.text(_invalidEmail), findsNothing);
   });
 
-  testWidgets(
-      'should toggle password visibility and reset autofill when eye is tapped',
-      (tester) async {
+  testWidgets('should toggle password visibility and reset autofill when eye is tapped', (tester) async {
     await _pumpLogin(tester);
     await _fill(tester);
     expect(_obscured(tester), isTrue);
@@ -335,8 +315,7 @@ void main() {
     expect((forgot, signUp), (1, 1));
   });
 
-  testWidgets('should draw veil and surface when background is given',
-      (tester) async {
+  testWidgets('should draw veil and surface when background is given', (tester) async {
     await pumpScreen(
       tester,
       AppLoginScreen(onSignIn: _FakeSignIn().call, background: _background),
@@ -347,9 +326,7 @@ void main() {
     expect(find.byKey(const Key('background')), findsOneWidget);
     expect(
       find.byWidgetPredicate(
-        (w) =>
-            w is ColoredBox &&
-            w.color == colors.scrim.withValues(alpha: AppOpacity.veil),
+        (w) => w is ColoredBox && w.color == colors.scrim.withValues(alpha: AppOpacity.veil),
       ),
       findsOneWidget,
     );
@@ -359,8 +336,7 @@ void main() {
         matching: find.byWidgetPredicate((w) {
           if (w is! DecoratedBox) return false;
           final decoration = w.decoration;
-          return decoration is BoxDecoration &&
-              decoration.color == colors.surface;
+          return decoration is BoxDecoration && decoration.color == colors.surface;
         }),
       ),
       findsOneWidget,
@@ -407,8 +383,7 @@ void main() {
     expect(tester.getBottomLeft(_submit).dy, lessThanOrEqualTo(844 - 300));
   });
 
-  testWidgets('should prefill email when initialEmail is given',
-      (tester) async {
+  testWidgets('should prefill email when initialEmail is given', (tester) async {
     await pumpScreen(
       tester,
       AppLoginScreen(
@@ -424,8 +399,7 @@ void main() {
     );
   });
 
-  testWidgets('should render with both palettes at 2.0 text scale',
-      (tester) async {
+  testWidgets('should render with both palettes at 2.0 text scale', (tester) async {
     await expectScreenEverywhere(
       tester,
       () => AppLoginScreen(
@@ -484,5 +458,50 @@ void main() {
 
     expect(find.text('Entrar no Fuel'), findsOneWidget);
     expect(find.widgetWithText(AppButton, 'Acessar'), findsOneWidget);
+  });
+
+  group('remember me', () {
+    testWidgets('should hide the check box when no callback is given', (tester) async {
+      await _pumpLogin(tester);
+
+      expect(find.byType(AppCheckbox), findsNothing);
+      expect(find.text('Lembrar de mim'), findsNothing);
+    });
+
+    testWidgets('should report each toggle from the box and from the label', (tester) async {
+      final values = <bool>[];
+      await pumpScreen(
+        tester,
+        AppLoginScreen(
+          onSignIn: _FakeSignIn().call,
+          onForgotPassword: () {},
+          onRememberMeChanged: values.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<AppCheckbox>(find.byType(AppCheckbox)).value, isFalse);
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lembrar de mim'));
+      await tester.pumpAndSettle();
+
+      expect(values, [true, false]);
+      expect(find.text('Esqueci a senha'), findsOneWidget);
+    });
+
+    testWidgets('should start checked when initialRememberMe is true', (tester) async {
+      await pumpScreen(
+        tester,
+        AppLoginScreen(
+          onSignIn: _FakeSignIn().call,
+          onRememberMeChanged: (_) {},
+          initialRememberMe: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<AppCheckbox>(find.byType(AppCheckbox)).value, isTrue);
+    });
   });
 }

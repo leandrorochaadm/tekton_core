@@ -1,10 +1,8 @@
 import 'auth_validators.dart';
 
-String _passwordTooShort(int minLength) =>
-    'A senha precisa ter pelo menos $minLength caracteres.';
+String _passwordTooShort(int minLength) => 'A senha precisa ter pelo menos $minLength caracteres.';
 
-String _checkEmailMessage(String email) =>
-    'Enviamos um link para $email. Abra o e-mail e siga as instruções.';
+String _checkEmailMessage(String email) => 'Enviamos um link para $email. Abra o e-mail e siga as instruções.';
 
 String _resendIn(int seconds) => 'Reenviar em $seconds s';
 
@@ -55,6 +53,7 @@ final class AppLoginTexts {
     this.emailHint = 'nome@exemplo.com',
     this.passwordLabel = 'Senha',
     this.submit = 'Entrar',
+    this.rememberMe = 'Lembrar de mim',
     this.forgotPassword = 'Esqueci a senha',
     this.signUpPrompt = 'Não tem conta?',
     this.signUp = 'Criar conta',
@@ -68,6 +67,7 @@ final class AppLoginTexts {
   final String emailHint;
   final String passwordLabel;
   final String submit;
+  final String rememberMe;
   final String forgotPassword;
   final String signUpPrompt;
   final String signUp;

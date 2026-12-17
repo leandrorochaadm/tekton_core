@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.15.0
+
+- `AppTextField` and `AppPasswordField`: soft primary glow that fades in while the field has the focus
+  (off while an error shows or the field is disabled; at once with reduce motion).
+- Added tokens `AppOpacity.focusGlow`, `AppSizes.focusGlowBlur`, `AppSizes.focusGlowSpread`.
+
+## 0.14.0
+
+- Added `AppLoginScreen.onRememberMeChanged` and `initialRememberMe`: "Lembrar de mim" check box (label
+  tappable), shown only when the callback is given, on the same row as "Esqueci a senha". The app keeps the
+  choice. Backwards compatible.
+- Added `AppLoginTexts.rememberMe`.
+
 ## 0.13.0
 
 - Added `AppButtonVariant.highlight`: call to action de destaque com faixa de brilho em loop (para com

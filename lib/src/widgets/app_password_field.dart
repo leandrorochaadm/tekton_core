@@ -5,6 +5,7 @@ import '../motion/app_haptic.dart';
 import '../motion/icon_swap.dart';
 import '../motion/shake_on_error.dart';
 import 'autofill_form_reset.dart';
+import 'focus_glow.dart';
 
 /// Password field with a show/hide eye button and autofill support.
 ///
@@ -82,11 +83,9 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
   TextEditingController? _ownController;
   FocusNode? _ownFocusNode;
 
-  TextEditingController get _controller =>
-      widget.controller ?? (_ownController ??= TextEditingController());
+  TextEditingController get _controller => widget.controller ?? (_ownController ??= TextEditingController());
 
-  FocusNode get _focusNode =>
-      widget.focusNode ?? (_ownFocusNode ??= FocusNode());
+  FocusNode get _focusNode => widget.focusNode ?? (_ownFocusNode ??= FocusNode());
 
   void _toggleVisibility() {
     resetAutofillForm();
@@ -116,7 +115,7 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
 
   @override
   Widget build(BuildContext context) {
-    final field = TextFormField(
+    final input = TextFormField(
       controller: _controller,
       focusNode: _focusNode,
       style: widget.style,
@@ -147,6 +146,11 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
           onPressed: widget.enabled ? _toggleVisibility : null,
         ),
       ),
+    );
+    final field = FocusGlow(
+      focusNode: _focusNode,
+      enabled: widget.enabled && widget.errorText == null,
+      child: input,
     );
     // Same as AppTextField: shakes when [errorText] appears, unless the form around already does.
     if (ShakeOnError.isInside(context)) return field;
