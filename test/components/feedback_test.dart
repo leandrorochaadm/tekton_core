@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tekton_core/tekton_core.dart';
 
-import '../motion/motion_test_utils.dart'
-    show expectSettledAtOnce, recordHaptics;
+import '../motion/motion_test_utils.dart' show expectSettledAtOnce, recordHaptics;
 import '../screens/screen_test_utils.dart' show altPalette;
 import 'component_test_utils.dart';
 
@@ -245,11 +244,28 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('should wrap the close button in a PressScale', (tester) async {
+      var dismissed = 0;
+      await pumpComponent(
+        tester,
+        AppBanner(message: 'Sem internet', onDismiss: () => dismissed++),
+      );
+      expect(
+        find.ancestor(
+          of: find.byTooltip('Fechar aviso'),
+          matching: find.byType(PressScale),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Fechar aviso'));
+      await tester.pumpAndSettle();
+      expect(dismissed, 1);
+    });
+
     testWidgets('should show and hide at once under reduce motion', (
       tester,
     ) async {
-      Widget banner(bool visible) =>
-          AppBanner(message: 'Sem internet', visible: visible);
+      Widget banner(bool visible) => AppBanner(message: 'Sem internet', visible: visible);
       await pumpComponent(tester, banner(false), reduceMotion: true);
       expect(find.text('Sem internet'), findsNothing);
       await pumpComponent(tester, banner(true), reduceMotion: true);
@@ -379,8 +395,7 @@ void main() {
     });
 
     testWidgets('should cross-fade a new icon', (tester) async {
-      Widget banner(IconData icon) =>
-          AppBanner(message: 'Sincronizando', icon: icon);
+      Widget banner(IconData icon) => AppBanner(message: 'Sincronizando', icon: icon);
       await pumpComponent(tester, banner(AppIcons.inbox.regular));
       await tester.pumpAndSettle();
       await pumpComponent(tester, banner(AppIcons.cloudOff.regular));
@@ -501,6 +516,30 @@ void main() {
       expect(find.text('Despesa apagada'), findsNothing);
     });
 
+    testWidgets('should wrap the action in a PressScale and call it once', (
+      tester,
+    ) async {
+      final context = await pumpHost(tester);
+      var undone = 0;
+      showAppToast(
+        context,
+        'Despesa apagada',
+        actionLabel: 'Desfazer',
+        onAction: () => undone++,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.ancestor(
+          of: find.text('Desfazer'),
+          matching: find.byType(PressScale),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Desfazer'));
+      await tester.pumpAndSettle();
+      expect(undone, 1);
+    });
+
     testWidgets('should close on a swipe down', (tester) async {
       final context = await pumpHost(tester);
       showAppToast(context, 'Despesa salva');
@@ -537,9 +576,7 @@ void main() {
       final rows = find.descendant(
         of: find.byType(AppLoadingList),
         matching: find.byWidgetPredicate(
-          (w) =>
-              w is ConstrainedBox &&
-              w.constraints.minHeight == AppSizes.listTile,
+          (w) => w is ConstrainedBox && w.constraints.minHeight == AppSizes.listTile,
         ),
       );
       expect(rows, findsNWidgets(3));

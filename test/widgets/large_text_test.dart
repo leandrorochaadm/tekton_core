@@ -21,8 +21,7 @@ Future<void> pumpScreen(
     MaterialApp(
       theme: ThemeData(extensions: const [AppMotion()]),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
       home: screen,
@@ -103,8 +102,7 @@ void main() {
         );
 
     for (final scale in [1.0, 2.0]) {
-      testWidgets('should key each option at normal and large text ($scale)',
-          (tester) async {
+      testWidgets('should key each option at normal and large text ($scale)', (tester) async {
         _Size? picked;
         await pumpComponent(
           tester,
@@ -131,9 +129,7 @@ void main() {
         expect(picked, _Size.large);
       });
 
-      testWidgets(
-          'should start with no option selected when selected is null ($scale)',
-          (tester) async {
+      testWidgets('should start with no option selected when selected is null ($scale)', (tester) async {
         _Size? picked;
         await pumpComponent(
           tester,
@@ -156,8 +152,20 @@ void main() {
       });
     }
 
-    testWidgets('should play selection haptic when a chip changes',
-        (tester) async {
+    testWidgets('should wrap each chip in PressScale and still call onChanged', (tester) async {
+      final picked = <_Size>[];
+      await pumpComponent(tester, keyed(onChanged: picked.add), textScale: 2);
+
+      final chips = find.byType(ChoiceChip);
+      expect(
+        find.ancestor(of: chips, matching: find.byType(PressScale)),
+        findsNWidgets(tester.widgetList(chips).length),
+      );
+      await tester.tap(find.text('Grande'));
+      expect(picked, [_Size.large]);
+    });
+
+    testWidgets('should play selection haptic when a chip changes', (tester) async {
       final haptics = recordHaptics(tester);
       final picked = <_Size>[];
       await pumpComponent(tester, keyed(onChanged: picked.add), textScale: 2);
@@ -173,8 +181,7 @@ void main() {
       expect(picked, [_Size.large, _Size.small]);
     });
 
-    testWidgets('should play selection haptic when a segment changes',
-        (tester) async {
+    testWidgets('should play selection haptic when a segment changes', (tester) async {
       final haptics = recordHaptics(tester);
       await pumpComponent(tester, keyed());
       await tester.tap(find.text('Grande'));
@@ -182,8 +189,7 @@ void main() {
       expect(haptics, ['HapticFeedbackType.selectionClick']);
     });
 
-    testWidgets('should render in light and dark at text scale 1 and 2',
-        (tester) async {
+    testWidgets('should render in light and dark at text scale 1 and 2', (tester) async {
       await expectRendersEverywhere(tester, () => keyed(selected: null));
     });
 
@@ -206,14 +212,12 @@ void main() {
       );
     }
 
-    testWidgets('should settle the segments at once under reduce motion',
-        (tester) async {
+    testWidgets('should settle the segments at once under reduce motion', (tester) async {
       await swapUnderReduceMotion(tester, 1);
       await expectSettledAtOnce(tester);
     });
 
-    testWidgets('should mark the chip at once under reduce motion',
-        (tester) async {
+    testWidgets('should mark the chip at once under reduce motion', (tester) async {
       await swapUnderReduceMotion(tester, 2);
       await tester.pump();
       final large = tester.widget<ChoiceChip>(find.byKey(keyOf(_Size.large)));
@@ -226,8 +230,7 @@ void main() {
     });
 
     for (final scale in [1.0, 2.0]) {
-      testWidgets('should take the selected color from the theme ($scale)',
-          (tester) async {
+      testWidgets('should take the selected color from the theme ($scale)', (tester) async {
         final seen = <Color?>{};
         for (final palette in [
           screens.altPalette,
@@ -241,11 +244,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           final colors = AppTheme.lightOf(palette).colorScheme;
-          final painted = tester
-              .renderObject<RenderParagraph>(find.text('Pequena'))
-              .text
-              .style
-              ?.color;
+          final painted = tester.renderObject<RenderParagraph>(find.text('Pequena')).text.style?.color;
           expect(painted, colors.onSecondaryContainer);
           seen.add(painted);
         }

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../motion/app_haptic.dart';
+import '../motion/press_scale.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens.dart';
 
 /// True when the system font is large enough that side-by-side content should stack.
-bool isLargeText(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(1) >= AppSizes.largeTextScale;
+bool isLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) >= AppSizes.largeTextScale;
 
 /// Large screen title (displaySmall by default) whose font scale is capped at [AppSizes.displayMaxTextScale],
 /// so long words do not break in the middle with the system font at 200%. Only for display/headline styles.
@@ -23,8 +23,7 @@ class ScreenTitle extends StatelessWidget {
       text,
       style: style ?? Theme.of(context).textTheme.displaySmall,
       textAlign: textAlign,
-      textScaler: MediaQuery.textScalerOf(context)
-          .clamp(maxScaleFactor: AppSizes.displayMaxTextScale),
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: AppSizes.displayMaxTextScale),
     );
   }
 }
@@ -118,12 +117,16 @@ class ChoicePicker<T> extends StatelessWidget {
           runSpacing: AppSpacing.s8,
           children: [
             for (final option in options)
-              ChoiceChip(
-                key: keyOf?.call(option),
-                label: Text(labelOf(option)),
-                selected: option == selected,
-                onSelected: (_) => _pick(option),
-                chipAnimationStyle: chipMotion,
+              // _pick already vibrates, so the squash is visual only.
+              PressScale(
+                haptic: false,
+                child: ChoiceChip(
+                  key: keyOf?.call(option),
+                  label: Text(labelOf(option)),
+                  selected: option == selected,
+                  onSelected: (_) => _pick(option),
+                  chipAnimationStyle: chipMotion,
+                ),
               ),
           ],
         ),

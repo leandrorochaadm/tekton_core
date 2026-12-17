@@ -27,8 +27,7 @@ final _cpfField = AppSignUpField<ProfileField>(
   validator: (v) => v == _validCpf ? null : _invalidCpf,
 );
 
-String? _requireNumber(String password) =>
-    password.contains(RegExp(r'\d')) ? null : _needsNumber;
+String? _requireNumber(String password) => password.contains(RegExp(r'\d')) ? null : _needsNumber;
 
 class _FakeSignUp {
   _FakeSignUp([this.answer]);
@@ -50,31 +49,22 @@ Finder get _confirm => find.byType(AppPasswordField).at(1);
 Finder get _submit => find.widgetWithText(AppButton, 'Criar conta');
 
 /// The button's outer render object takes no hit test entry, so taps aim at its label.
-Finder get _submitLabel =>
-    find.descendant(of: _submit, matching: find.text('Criar conta'));
+Finder get _submitLabel => find.descendant(of: _submit, matching: find.text('Criar conta'));
 
-EditableText _editable(WidgetTester tester, Finder field) =>
-    tester.widget<EditableText>(
+EditableText _editable(WidgetTester tester, Finder field) => tester.widget<EditableText>(
       find.descendant(of: field, matching: find.byType(EditableText)),
     );
 
-bool _hasFocus(WidgetTester tester, Finder field) =>
-    _editable(tester, field).focusNode.hasFocus;
+bool _hasFocus(WidgetTester tester, Finder field) => _editable(tester, field).focusNode.hasFocus;
 
-String _text(WidgetTester tester, Finder field) =>
-    _editable(tester, field).controller.text;
+String _text(WidgetTester tester, Finder field) => _editable(tester, field).controller.text;
 
-Finder _errorIn(Finder field, String message) =>
-    find.descendant(of: field, matching: find.text(message));
+Finder _errorIn(Finder field, String message) => find.descendant(of: field, matching: find.text(message));
 
-bool _checked(WidgetTester tester) =>
-    tester.widget<AppCheckbox>(find.byType(AppCheckbox)).value;
+bool _checked(WidgetTester tester) => tester.widget<AppCheckbox>(find.byType(AppCheckbox)).value;
 
-Iterable<MethodCall> _autofillResets(WidgetTester tester) =>
-    tester.testTextInput.log.where(
-      (call) =>
-          call.method == 'TextInput.finishAutofillContext' &&
-          call.arguments == false,
+Iterable<MethodCall> _autofillResets(WidgetTester tester) => tester.testTextInput.log.where(
+      (call) => call.method == 'TextInput.finishAutofillContext' && call.arguments == false,
     );
 
 Object? _shakeTrigger(WidgetTester tester) => tester
@@ -164,8 +154,7 @@ Future<void> _pressDone(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('should call onSignUp with extra values when form is valid',
-      (tester) async {
+  testWidgets('should call onSignUp with extra values when form is valid', (tester) async {
     final completer = Completer<String?>();
     final signUp = await _pumpSignUp(
       tester,
@@ -194,8 +183,7 @@ void main() {
     expect(_shakeTrigger(tester), isNull);
   });
 
-  testWidgets('should reject password shorter than minPasswordLength',
-      (tester) async {
+  testWidgets('should reject password shorter than minPasswordLength', (tester) async {
     final signUp = await _pumpSignUp(tester);
     await _fill(tester, password: 'abcdef1');
 
@@ -205,8 +193,7 @@ void main() {
     expect(_errorIn(_password, _tooShort), findsOneWidget);
   });
 
-  testWidgets('should accept password with exactly minPasswordLength',
-      (tester) async {
+  testWidgets('should accept password with exactly minPasswordLength', (tester) async {
     final signUp = await _pumpSignUp(tester);
     await _fill(tester, password: 'abcdefg1');
 
@@ -225,8 +212,7 @@ void main() {
     expect(_errorIn(_confirm, _mismatch), findsOneWidget);
   });
 
-  testWidgets('should show passwordValidator message when it rejects',
-      (tester) async {
+  testWidgets('should show passwordValidator message when it rejects', (tester) async {
     final signUp = await _pumpSignUp(tester, passwordValidator: _requireNumber);
     await _fill(tester, password: 'abcdefgh');
 
@@ -236,8 +222,7 @@ void main() {
     expect(_errorIn(_password, _needsNumber), findsOneWidget);
   });
 
-  testWidgets('should not call passwordValidator when password is too short',
-      (tester) async {
+  testWidgets('should not call passwordValidator when password is too short', (tester) async {
     var calls = 0;
     await _pumpSignUp(
       tester,
@@ -254,8 +239,7 @@ void main() {
     expect(_errorIn(_password, _tooShort), findsOneWidget);
   });
 
-  testWidgets('should revalidate confirmation when password changes',
-      (tester) async {
+  testWidgets('should revalidate confirmation when password changes', (tester) async {
     await _pumpSignUp(tester);
     await _fill(tester, password: 'segredo1x', confirm: 'segredo12');
     await _tapSubmit(tester);
@@ -296,8 +280,7 @@ void main() {
     expect(_shakeTrigger(tester), isNull);
   });
 
-  testWidgets('should show invalid email when email has no at sign',
-      (tester) async {
+  testWidgets('should show invalid email when email has no at sign', (tester) async {
     final signUp = await _pumpSignUp(tester);
     await _fill(tester, email: 'ana.x.com');
 
@@ -308,8 +291,7 @@ void main() {
     expect(_hasFocus(tester, _email), isTrue);
   });
 
-  testWidgets('should validate field when it loses focus after being touched',
-      (tester) async {
+  testWidgets('should validate field when it loses focus after being touched', (tester) async {
     await _pumpSignUp(tester);
 
     await _tapVisible(tester, _name);
@@ -322,8 +304,7 @@ void main() {
     expect(find.text(_required), findsOneWidget);
   });
 
-  testWidgets('should clear field error as soon as the field becomes valid',
-      (tester) async {
+  testWidgets('should clear field error as soon as the field becomes valid', (tester) async {
     await _pumpSignUp(tester);
     await _fill(tester, name: '');
     await _tapSubmit(tester);
@@ -356,8 +337,7 @@ void main() {
     expect(_hasFocus(tester, _cpf), isTrue);
   });
 
-  testWidgets('should send empty string for empty optional extra field',
-      (tester) async {
+  testWidgets('should send empty string for empty optional extra field', (tester) async {
     var calls = 0;
     final signUp = await _pumpSignUp(
       tester,
@@ -381,8 +361,7 @@ void main() {
     expect(signUp.calls.single.extra, {ProfileField.cpf: ''});
   });
 
-  testWidgets('should prefill extra field when initialValue is given',
-      (tester) async {
+  testWidgets('should prefill extra field when initialValue is given', (tester) async {
     final signUp = await _pumpSignUp(
       tester,
       extraFields: const [
@@ -401,8 +380,7 @@ void main() {
     expect(signUp.calls.single.extra, {ProfileField.cpf: _validCpf});
   });
 
-  testWidgets('should block submit when terms are not accepted',
-      (tester) async {
+  testWidgets('should block submit when terms are not accepted', (tester) async {
     final signUp = await _pumpSignUp(tester, onOpenTerms: () {});
     await _fill(tester);
     expect(_shakeTrigger(tester), isNull);
@@ -414,8 +392,7 @@ void main() {
     expect(_shakeTrigger(tester), isNotNull);
   });
 
-  testWidgets('should clear terms error and submit when box is checked',
-      (tester) async {
+  testWidgets('should clear terms error and submit when box is checked', (tester) async {
     final signUp = await _pumpSignUp(tester, onOpenTerms: () {});
     await _fill(tester);
     await _tapSubmit(tester);
@@ -428,8 +405,7 @@ void main() {
     expect(signUp.calls, hasLength(1));
   });
 
-  testWidgets('should open terms and privacy when links are tapped',
-      (tester) async {
+  testWidgets('should open terms and privacy when links are tapped', (tester) async {
     var terms = 0;
     var privacy = 0;
     await _pumpSignUp(
@@ -448,16 +424,14 @@ void main() {
     expect((terms, privacy), (1, 1));
   });
 
-  testWidgets('should hide privacy link when onOpenPrivacy is null',
-      (tester) async {
+  testWidgets('should hide privacy link when onOpenPrivacy is null', (tester) async {
     await _pumpSignUp(tester, onOpenTerms: () {});
 
     expect(find.text('Li e aceito os termos de uso'), findsOneWidget);
     expect(find.textContaining('privacidade'), findsNothing);
   });
 
-  testWidgets('should not toggle checkbox when terms link is tapped',
-      (tester) async {
+  testWidgets('should not toggle checkbox when terms link is tapped', (tester) async {
     var terms = 0;
     await _pumpSignUp(tester, onOpenTerms: () => terms++);
 
@@ -467,8 +441,7 @@ void main() {
     expect(_checked(tester), isFalse);
   });
 
-  testWidgets('should toggle checkbox when the label is tapped',
-      (tester) async {
+  testWidgets('should toggle checkbox when the label is tapped', (tester) async {
     var terms = 0;
     await _pumpSignUp(tester, onOpenTerms: () => terms++);
 
@@ -480,15 +453,31 @@ void main() {
     expect(terms, 0);
   });
 
-  testWidgets('should prefill email when initialEmail is given',
-      (tester) async {
+  testWidgets('should vibrate when the terms text is tapped', (tester) async {
+    final haptics = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') haptics.add('${call.arguments}');
+        return null;
+      },
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await _pumpSignUp(tester, onOpenTerms: () {});
+
+    await _tapOnText(tester, 'Li e aceito os');
+
+    expect(_checked(tester), isTrue);
+    expect(haptics, isNotEmpty);
+  });
+
+  testWidgets('should prefill email when initialEmail is given', (tester) async {
     await _pumpSignUp(tester, initialEmail: 'ana@x.com');
 
     expect(_text(tester, _email), 'ana@x.com');
   });
 
-  testWidgets('should hide terms checkbox when onOpenTerms is null',
-      (tester) async {
+  testWidgets('should hide terms checkbox when onOpenTerms is null', (tester) async {
     final signUp = await _pumpSignUp(tester);
     expect(find.byType(AppCheckbox), findsNothing);
     await _fill(tester);
@@ -498,8 +487,7 @@ void main() {
     expect(signUp.calls, hasLength(1));
   });
 
-  testWidgets('should show returned message when sign up fails',
-      (tester) async {
+  testWidgets('should show returned message when sign up fails', (tester) async {
     await _pumpSignUp(tester, answer: () async => _emailTaken);
     await _fill(tester);
     tester.testTextInput.log.clear();
@@ -515,8 +503,7 @@ void main() {
     expect(_text(tester, _confirm), 'segredo12');
   });
 
-  testWidgets('should show unexpected error when onSignUp throws',
-      (tester) async {
+  testWidgets('should show unexpected error when onSignUp throws', (tester) async {
     await _pumpSignUp(tester, answer: () async => throw StateError('boom'));
     await _fill(tester);
 
@@ -528,8 +515,7 @@ void main() {
     expect(find.text(_unexpected), findsOneWidget);
   });
 
-  testWidgets('should clear error message when a field changes',
-      (tester) async {
+  testWidgets('should clear error message when a field changes', (tester) async {
     await _pumpSignUp(tester, answer: () async => _emailTaken);
     await _fill(tester);
     await _tapSubmit(tester);
@@ -541,8 +527,7 @@ void main() {
     expect(find.text(_emailTaken), findsNothing);
   });
 
-  testWidgets('should call onSignUp once when submitted twice while busy',
-      (tester) async {
+  testWidgets('should call onSignUp once when submitted twice while busy', (tester) async {
     final completer = Completer<String?>();
     final signUp = await _pumpSignUp(tester, answer: () => completer.future);
     await _fill(tester);
@@ -560,8 +545,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('should show sign in link only when onSignIn is given',
-      (tester) async {
+  testWidgets('should show sign in link only when onSignIn is given', (tester) async {
     await _pumpSignUp(tester);
     expect(find.text('Já tem conta?'), findsNothing);
     expect(find.text('Entrar'), findsNothing);
@@ -575,8 +559,7 @@ void main() {
     expect(signIn, 1);
   });
 
-  testWidgets('should render with both palettes at 2.0 text scale',
-      (tester) async {
+  testWidgets('should render with both palettes at 2.0 text scale', (tester) async {
     Widget build() => AppSignUpScreen<ProfileField>(
           onSignUp: _FakeSignUp().call,
           onSignIn: () {},

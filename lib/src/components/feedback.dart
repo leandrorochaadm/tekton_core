@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../craft/app_shadows.dart';
 import '../motion/expand_reveal.dart';
 import '../motion/icon_swap.dart';
+import '../motion/press_scale.dart';
 import '../motion/reveal.dart';
 import '../motion/skeleton.dart';
 import '../theme/theme_context.dart';
@@ -299,10 +300,12 @@ class _AppBannerState extends State<AppBanner> {
               ),
             ),
             if (widget.onDismiss != null)
-              IconButton(
-                tooltip: 'Fechar aviso',
-                icon: Icon(AppIcons.close.regular, color: tone.onContainer),
-                onPressed: _dismiss,
+              PressScale(
+                child: IconButton(
+                  tooltip: 'Fechar aviso',
+                  icon: Icon(AppIcons.close.regular, color: tone.onContainer),
+                  onPressed: _dismiss,
+                ),
               ),
           ],
         ),
@@ -316,8 +319,10 @@ class _AppBannerState extends State<AppBanner> {
 }
 
 /// How long a toast stays: enough to read one sentence; longer when it offers an action.
-const Duration _toastDuration = Duration(seconds: 4);
-const Duration _toastWithActionDuration = Duration(seconds: 6);
+///
+/// Reading time, so it comes from [AppMotion.hold] and does not drop to zero under reduce motion.
+Duration _toastDuration(BuildContext context) => context.motion.hold * 2.5;
+Duration _toastWithActionDuration(BuildContext context) => context.motion.hold * 3.75;
 
 /// The toast on screen, if any: only one at a time.
 _ToastHandle? _activeToast;
@@ -370,8 +375,7 @@ void showAppToast(
       type: type,
       actionLabel: actionLabel,
       onAction: onAction,
-      duration: duration ??
-          (actionLabel == null ? _toastDuration : _toastWithActionDuration),
+      duration: duration ?? (actionLabel == null ? _toastDuration(context) : _toastWithActionDuration(context)),
       onRemoved: handle.remove,
     ),
   );
@@ -404,8 +408,7 @@ class _ToastView extends StatefulWidget {
   State<_ToastView> createState() => _ToastViewState();
 }
 
-class _ToastViewState extends State<_ToastView>
-    with SingleTickerProviderStateMixin {
+class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMixin {
   /// How far below its place the toast starts, as a fraction of its height.
   static const double _slideFrom = 0.5;
 
@@ -492,18 +495,20 @@ class _ToastViewState extends State<_ToastView>
                 ),
               ),
               if (actionLabel != null && onAction != null)
-                TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: colors.inversePrimary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s12,
+                PressScale(
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.inversePrimary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s12,
+                      ),
                     ),
+                    onPressed: () {
+                      onAction();
+                      dismiss();
+                    },
+                    child: Text(actionLabel),
                   ),
-                  onPressed: () {
-                    onAction();
-                    dismiss();
-                  },
-                  child: Text(actionLabel),
                 ),
             ],
           ),
@@ -521,8 +526,7 @@ class _ToastViewState extends State<_ToastView>
           child: Align(
             alignment: Alignment.bottomCenter,
             child: ConstrainedBox(
-              constraints:
-                  const BoxConstraints(maxWidth: AppSizes.toastMaxWidth),
+              constraints: const BoxConstraints(maxWidth: AppSizes.toastMaxWidth),
               child: FadeTransition(
                 opacity: curve,
                 child: SlideTransition(

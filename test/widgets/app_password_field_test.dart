@@ -146,6 +146,19 @@ void main() {
       expect(find.text('outside'), findsOneWidget);
     });
 
+    testWidgets('should wrap the eye in PressScale and still toggle', (tester) async {
+      await pumpField(tester, const AppPasswordField());
+
+      expect(
+        find.ancestor(of: find.byType(IconButton), matching: find.byType(PressScale)),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Mostrar senha'));
+      await tester.pump();
+
+      expect(textField(tester).obscureText, isFalse);
+    });
+
     testWidgets('should put the toggle key on the eye button', (tester) async {
       const key = Key('eye');
       await pumpField(tester, const AppPasswordField(toggleKey: key));

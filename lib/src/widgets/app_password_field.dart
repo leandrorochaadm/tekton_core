@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../icons/app_icons.dart';
 import '../motion/app_haptic.dart';
 import '../motion/icon_swap.dart';
+import '../motion/press_scale.dart';
 import '../motion/shake_on_error.dart';
 import 'autofill_form_reset.dart';
 import 'focus_glow.dart';
@@ -134,16 +135,21 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
       decoration: (widget.decoration ?? const InputDecoration()).copyWith(
         labelText: widget.labelText,
         errorText: widget.errorText,
-        suffixIcon: IconButton(
-          key: widget.toggleKey,
-          tooltip: _obscured ? 'Mostrar senha' : 'Esconder senha',
-          icon: IconSwap(
-            child: Icon(
-              _obscured ? AppIcons.eye.regular : AppIcons.eyeOff.regular,
-              key: ValueKey(_obscured),
+        // The haptic tick already plays in _toggleVisibility, so the squash is visual only.
+        suffixIcon: PressScale(
+          haptic: false,
+          enabled: widget.enabled,
+          child: IconButton(
+            key: widget.toggleKey,
+            tooltip: _obscured ? 'Mostrar senha' : 'Esconder senha',
+            icon: IconSwap(
+              child: Icon(
+                _obscured ? AppIcons.eye.regular : AppIcons.eyeOff.regular,
+                key: ValueKey(_obscured),
+              ),
             ),
+            onPressed: widget.enabled ? _toggleVisibility : null,
           ),
-          onPressed: widget.enabled ? _toggleVisibility : null,
         ),
       ),
     );

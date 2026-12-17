@@ -98,8 +98,7 @@ class AppSignUpScreen<K extends Object> extends StatefulWidget {
 
 /// State of one text field: its text, focus, shown error and whether it was already left.
 class _FieldState {
-  _FieldState([String? initialValue])
-      : controller = TextEditingController(text: initialValue);
+  _FieldState([String? initialValue]) : controller = TextEditingController(text: initialValue);
 
   final TextEditingController controller;
   final FocusNode focus = FocusNode();
@@ -115,8 +114,7 @@ class _FieldState {
   }
 }
 
-class _AppSignUpScreenState<K extends Object>
-    extends State<AppSignUpScreen<K>> {
+class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> {
   final _FieldState _name = _FieldState();
   late final _FieldState _email = _FieldState(widget.initialEmail);
   final _FieldState _password = _FieldState();
@@ -127,10 +125,8 @@ class _AppSignUpScreenState<K extends Object>
   /// In screen order: it drives both the Enter key and the focus on the first invalid field.
   late final List<_FieldState> _fields;
 
-  late final TapGestureRecognizer _termsTap = TapGestureRecognizer()
-    ..onTap = () => widget.onOpenTerms?.call();
-  late final TapGestureRecognizer _privacyTap = TapGestureRecognizer()
-    ..onTap = () => widget.onOpenPrivacy?.call();
+  late final TapGestureRecognizer _termsTap = TapGestureRecognizer()..onTap = () => widget.onOpenTerms?.call();
+  late final TapGestureRecognizer _privacyTap = TapGestureRecognizer()..onTap = () => widget.onOpenPrivacy?.call();
 
   bool _termsAccepted = false;
   bool _termsError = false;
@@ -148,8 +144,7 @@ class _AppSignUpScreenState<K extends Object>
     super.initState();
     _extraSpecs = List.of(widget.extraFields);
     assert(
-      _extraSpecs.map((field) => field.key).toSet().length ==
-          _extraSpecs.length,
+      _extraSpecs.map((field) => field.key).toSet().length == _extraSpecs.length,
       'extraFields keys must be unique',
     );
     _extras = [
@@ -173,9 +168,8 @@ class _AppSignUpScreenState<K extends Object>
 
   String? _messageFor(_FieldState field) {
     final errors = widget.texts.fieldErrors;
-    String? from(AppAuthFieldError? error) => error == null
-        ? null
-        : errors.messageFor(error, minLength: widget.minPasswordLength);
+    String? from(AppAuthFieldError? error) =>
+        error == null ? null : errors.messageFor(error, minLength: widget.minPasswordLength);
 
     if (field == _name) {
       return from(AppAuthValidators.requiredText(field.text));
@@ -216,8 +210,7 @@ class _AppSignUpScreenState<K extends Object>
     });
   }
 
-  void _focusNext(_FieldState field) =>
-      _fields[_fields.indexOf(field) + 1].focus.requestFocus();
+  void _focusNext(_FieldState field) => _fields[_fields.indexOf(field) + 1].focus.requestFocus();
 
   void _setTerms(bool accepted) {
     setState(() {
@@ -255,8 +248,7 @@ class _AppSignUpScreenState<K extends Object>
           email: _email.text.trim(),
           password: _password.text,
           extra: {
-            for (final (index, field) in _extraSpecs.indexed)
-              field.key: _extras[index].text.trim(),
+            for (final (index, field) in _extraSpecs.indexed) field.key: _extras[index].text.trim(),
           },
         ),
       );
@@ -319,8 +311,7 @@ class _AppSignUpScreenState<K extends Object>
                   liveRegion: true,
                   child: Text(
                     _lastSubmitError,
-                    style: context.text.bodyMedium
-                        ?.copyWith(color: context.colors.error),
+                    style: context.text.bodyMedium?.copyWith(color: context.colors.error),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -459,7 +450,10 @@ class _AppSignUpScreenState<K extends Object>
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => _setTerms(!_termsAccepted),
+                  onTap: () {
+                    AppHaptic.selection.play();
+                    _setTerms(!_termsAccepted);
+                  },
                   child: Text.rich(
                     TextSpan(
                       children: [
@@ -492,8 +486,7 @@ class _AppSignUpScreenState<K extends Object>
             liveRegion: true,
             child: Text(
               texts.fieldErrors.messageFor(AppAuthFieldError.termsNotAccepted),
-              style:
-                  context.text.bodySmall?.copyWith(color: context.colors.error),
+              style: context.text.bodySmall?.copyWith(color: context.colors.error),
             ),
           ),
         ),
