@@ -190,7 +190,7 @@ class _AppButtonState extends State<AppButton> {
 
   @override
   Widget build(BuildContext context) {
-    final spec = _ButtonSpec.of(context, widget.variant, widget.size);
+    final spec = _ButtonSpec.of(context, widget.variant, widget.size, widget.highlightStyle);
     // Controlled loading shows the busy overlay, unless the success check is on screen.
     final phase = widget.loading && _phase == _ButtonPhase.idle ? _ButtonPhase.busy : _phase;
     final idle = phase == _ButtonPhase.idle;
@@ -356,10 +356,11 @@ class _ButtonSpec {
     BuildContext context,
     AppButtonVariant variant,
     AppButtonSize size,
+    AppHighlightStyle highlightStyle,
   ) {
     final c = context.colors;
     final text = context.text;
-    final highlight = AppHighlightTheme.of(context);
+    final highlight = highlightStyle.resolveColors(context);
     final (Color background, Color foreground) = switch (variant) {
       AppButtonVariant.primary => (c.primary, c.onPrimary),
       AppButtonVariant.secondary => (
@@ -975,6 +976,11 @@ class AppHighlightStyle {
     this.glow = true,
     this.lift = AppSpacing.s4,
     this.shineDuration = const Duration(milliseconds: 3200),
+    this.base,
+    this.shine,
+    this.onBase,
+    this.shadow,
+    this.focusRing,
   });
 
   /// Minimum height (never below the 48 tap target).
@@ -999,6 +1005,22 @@ class AppHighlightStyle {
 
   /// One pass of the shine band.
   final Duration shineDuration;
+
+  /// Color overrides for this button only; null keeps the color from [AppHighlightTheme].
+  final Color? base;
+  final Color? shine;
+  final Color? onBase;
+  final Color? shadow;
+  final Color? focusRing;
+
+  /// The theme's [AppHighlightTheme] with this style's color overrides applied.
+  AppHighlightTheme resolveColors(BuildContext context) => AppHighlightTheme.of(context).copyWith(
+        base: base,
+        shine: shine,
+        onBase: onBase,
+        shadow: shadow,
+        focusRing: focusRing,
+      );
 }
 
 /// Raises [child] while the mouse is over it, with the spring curve of the motion tokens.
@@ -1103,8 +1125,8 @@ class _HighlightSurfaceState extends State<_HighlightSurface> with SingleTickerP
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppHighlightTheme.of(context);
     final style = widget.style;
+    final colors = style.resolveColors(context);
     final radius = BorderRadius.circular(
       style.compact ? style.compactRadius : style.radius,
     );

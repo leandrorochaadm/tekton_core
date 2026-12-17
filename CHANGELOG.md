@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.0
+
+- Added `AppHighlightStyle.base`, `shine`, `onBase`, `shadow` and `focusRing`: color overrides for one
+  highlight button; null keeps the color from `AppHighlightTheme`. Backwards compatible.
+- Delight by default: `AppBanner` close button, toast action, `AppPasswordField` eye and `LargeText` chips now
+  squash under the finger; the sign up terms text vibrates like its check box. Toast duration now follows
+  `AppMotion.hold`.
+
 ## 0.15.0
 
 - `AppTextField` and `AppPasswordField`: soft primary glow that fades in while the field has the focus

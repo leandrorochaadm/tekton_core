@@ -426,5 +426,28 @@ void main() {
       expect(amber.lerp(other, 1).base, const Color(0xFF000000));
       expect(amber.lerp(null, 1), amber);
     });
+
+    testWidgets('should let the style override the theme colors for one button', (
+      tester,
+    ) async {
+      await pumpHighlight(
+        tester,
+        AppButton(
+          label: 'Assinar',
+          variant: AppButtonVariant.highlight,
+          highlightStyle: const AppHighlightStyle(
+            base: Color(0xFF123456),
+            shine: Color(0xFFABCDEF),
+          ),
+          onPressed: () {},
+        ),
+        theme: AppTheme.light.copyWith(extensions: const [amber]),
+      );
+      await tester.pump();
+
+      final gradient = gradientOf(tester);
+      expect(gradient.colors.first, const Color(0xFF123456));
+      expect(gradient.colors[1], const Color(0xFFABCDEF));
+    });
   });
 }
