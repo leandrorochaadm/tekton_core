@@ -88,6 +88,20 @@ apps consumidores.
 - O `scaffold.py kit` não roda aqui; os modelos da skill (`templates/kit/`, `templates/screens/`) servem de
   base e são adaptados para `lib/src/`, com imports relativos.
 
+## Delight em todo widget, por padrão (obrigatório)
+
+- **Todo widget do pacote** (campo, botão, seleção, lista, cartão, folha, navegação, tela pronta) nasce com delight
+  no estilo Duolingo, com juiciness, **ligado por padrão**: o app não configura nada para ganhar o efeito.
+- Personalidade **brincalhona** (`AppMotion()`): toque com mola e vibração (`PressScale`, `AppHaptic`), troca de
+  valor animada (`IconSwap`), foco com brilho (`FocusGlow`), erro com tremor (`ShakeOnError`), entrada escalonada
+  (`StaggeredEntrance`), sucesso com check animado e confete só em conquista, carregamento e vazio animados.
+  `AppMotion.calm()` só com pedido explícito do dono.
+- Widget novo ou alterado sem efeito não é entregue: nada de "só funcional, enfeita depois". Reaproveitar os efeitos
+  do próprio pacote antes de criar outro.
+- Desligar é a exceção, nunca o padrão: só por parâmetro explícito e documentado, e sempre com **reduzir movimento**
+  ligado no aparelho (estado final na hora, sem animação).
+- Todo widget com efeito tem teste: o efeito acontece por padrão e não acontece com reduzir movimento.
+
 ## White label — nada fixo (obrigatório)
 
 Os widgets e as telas do pacote são usados em projetos white label (a mesma base com marcas diferentes). Por isso,
