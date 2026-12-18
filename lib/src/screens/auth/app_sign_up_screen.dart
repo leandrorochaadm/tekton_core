@@ -49,14 +49,16 @@ typedef AppSignUpCallback<K extends Object> = Future<String?> Function(
 /// screen does not navigate: on success the app does. A returned message, or a thrown error
 /// (reported to [FlutterError]), shakes the form and keeps what was typed.
 ///
-/// [extraFields] is read only once, when the screen is created: changing the list afterwards does
-/// not rebuild the fields. Their keys must be unique.
+/// [extraFields] and [showName] are read only once, when the screen is created: changing them afterwards
+/// does not rebuild the fields. The [extraFields] keys must be unique.
 class AppSignUpScreen<K extends Object> extends StatefulWidget {
   const AppSignUpScreen({
     super.key,
     required this.onSignUp,
     this.onSignIn,
     this.extraFields = const [],
+    this.showName = true,
+    this.nameRequired = true,
     this.minPasswordLength = 8,
     this.passwordValidator,
     this.onOpenTerms,
@@ -74,6 +76,12 @@ class AppSignUpScreen<K extends Object> extends StatefulWidget {
   /// Null hides the sign in prompt and link.
   final VoidCallback? onSignIn;
   final List<AppSignUpField<K>> extraFields;
+
+  /// False hides the name field; [AppSignUpData.name] then comes as `''`.
+  final bool showName;
+
+  /// False lets the name stay empty. Ignored when [showName] is false.
+  final bool nameRequired;
   final int minPasswordLength;
 
   /// The app's own password rule, called only for a password that already has the minimum length.
@@ -138,6 +146,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
   /// Null until the first shake; each new value shakes the form.
   int? _shakeCount;
   bool _submitting = false;
+  final GlobalKey _errorKey = GlobalKey();
 
   @override
   void initState() {
@@ -150,7 +159,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
     _extras = [
       for (final field in _extraSpecs) _FieldState(field.initialValue),
     ];
-    _fields = [_name, _email, ..._extras, _password, _confirm];
+    _fields = [if (widget.showName) _name, _email, ..._extras, _password, _confirm];
     for (final field in _fields) {
       field.focus.addListener(() => _onFocusChanged(field));
     }
@@ -159,8 +168,9 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
   @override
   void dispose() {
     for (final field in _fields) {
-      field.dispose();
+      if (field != _name) field.dispose();
     }
+    _name.dispose();
     _termsTap.dispose();
     _privacyTap.dispose();
     super.dispose();
@@ -172,7 +182,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
         error == null ? null : errors.messageFor(error, minLength: widget.minPasswordLength);
 
     if (field == _name) {
-      return from(AppAuthValidators.requiredText(field.text));
+      return widget.nameRequired ? from(AppAuthValidators.requiredText(field.text)) : null;
     }
     if (field == _email) return from(AppAuthValidators.email(field.text));
     if (field == _password) {
@@ -238,7 +248,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
     }
     if (termsMissing) return;
 
-    _submitting = true;
+    setState(() => _submitting = true);
     final unexpectedError = widget.texts.unexpectedError;
     String? message;
     try {
@@ -263,7 +273,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
       );
       message = unexpectedError;
     } finally {
-      _submitting = false;
+      if (mounted) setState(() => _submitting = false);
     }
     if (!mounted || message == null) return;
     _showSubmitError(message.trim().isEmpty ? unexpectedError : message);
@@ -276,6 +286,22 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
       _submitError = message;
       _lastSubmitError = message;
       _shakeCount = (_shakeCount ?? 0) + 1;
+    });
+    // Close the keyboard so it does not cover the message, wait for the message to finish expanding,
+    // then bring it into view.
+    FocusManager.instance.primaryFocus?.unfocus();
+    final scrollDuration = context.duration((m) => m.medium);
+    final settleDuration = scrollDuration + context.duration((m) => m.fast);
+    final scrollCurve = context.motion.move;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future<void>.delayed(settleDuration, () {
+        if (!mounted) return;
+        final errorContext = _errorKey.currentContext;
+        if (errorContext == null) return;
+        // The error context belongs to this State, which was checked with `mounted` just above.
+        // ignore: use_build_context_synchronously
+        Scrollable.ensureVisible(errorContext, duration: scrollDuration, curve: scrollCurve, alignment: 0.5);
+      });
     });
   }
 
@@ -304,6 +330,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
               _terms(context),
             ],
             ExpandReveal(
+              key: _errorKey,
               expanded: _submitError != null,
               child: Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.s16),
@@ -318,7 +345,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
               ),
             ),
             const SizedBox(height: AppSpacing.s24),
-            AppButton(label: texts.submit, onPressed: _submit, expand: true),
+            AppButton(label: texts.submit, onPressed: _submit, loading: _submitting, expand: true),
             if (onSignIn != null) ...[
               const SizedBox(height: AppSpacing.s24),
               Wrap(
@@ -346,13 +373,15 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          _textField(
-            _name,
-            label: texts.nameLabel,
-            textCapitalization: TextCapitalization.words,
-            autofillHints: const [AutofillHints.name],
-          ),
-          const SizedBox(height: AppSpacing.s16),
+          if (widget.showName) ...[
+            _textField(
+              _name,
+              label: texts.nameLabel,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [AutofillHints.name],
+            ),
+            const SizedBox(height: AppSpacing.s16),
+          ],
           _textField(
             _email,
             label: texts.emailLabel,
@@ -379,6 +408,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
             labelText: texts.passwordLabel,
             autofillHints: const [AutofillHints.newPassword],
             textInputAction: TextInputAction.next,
+            enabled: !_submitting,
             errorText: _password.error,
             onChanged: (_) => _onChanged(_password),
             onSubmitted: (_) => _focusNext(_password),
@@ -390,6 +420,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
             labelText: texts.confirmPasswordLabel,
             autofillHints: const [AutofillHints.newPassword],
             textInputAction: TextInputAction.done,
+            enabled: !_submitting,
             errorText: _confirm.error,
             onChanged: (_) => _onChanged(_confirm),
             onSubmitted: (_) => _submit(),
@@ -418,6 +449,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
       inputFormatters: inputFormatters,
       autofillHints: autofillHints,
       textInputAction: TextInputAction.next,
+      enabled: !_submitting,
       errorText: field.error,
       onChanged: (_) => _onChanged(field),
       onSubmitted: (_) => _focusNext(field),

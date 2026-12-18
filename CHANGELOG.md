@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0
+
+- `AppSignUpScreen`: added `showName` (hides the name field; `AppSignUpData.name` comes as `''`) and
+  `nameRequired` (lets the name stay empty). Both default to the old behavior.
+- `AppSignUpScreen`: while sending, the button shows the loading spinner (also when sent with the Enter key)
+  and the fields are disabled; they come back when the answer arrives.
+- `AppSignUpScreen`: after a sign up error the focus leaves the form and the message scrolls into view, so
+  the keyboard does not hide it.
+
 ## 0.16.0
 
 - Added `AppHighlightStyle.base`, `shine`, `onBase`, `shadow` and `focusRing`: color overrides for one

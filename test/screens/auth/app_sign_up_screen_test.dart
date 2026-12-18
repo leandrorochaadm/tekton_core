@@ -87,6 +87,8 @@ Future<_FakeSignUp> _pumpSignUp(
   VoidCallback? onOpenTerms,
   VoidCallback? onOpenPrivacy,
   String? initialEmail,
+  bool showName = true,
+  bool nameRequired = true,
   AppSignUpTexts texts = const AppSignUpTexts(),
 }) async {
   final signUp = _FakeSignUp(answer);
@@ -100,6 +102,8 @@ Future<_FakeSignUp> _pumpSignUp(
       onOpenTerms: onOpenTerms,
       onOpenPrivacy: onOpenPrivacy,
       initialEmail: initialEmail,
+      showName: showName,
+      nameRequired: nameRequired,
       texts: texts,
     ),
   );
@@ -128,6 +132,10 @@ Future<void> _fill(
   await _enter(tester, _password, password);
   await _enter(tester, _confirm, confirm ?? password);
 }
+
+bool _enabled(WidgetTester tester, Finder field) => field.evaluate().single.widget is AppPasswordField
+    ? tester.widget<AppPasswordField>(field).enabled
+    : tester.widget<AppTextField>(field).enabled;
 
 Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -543,6 +551,141 @@ void main() {
 
     completer.complete(null);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('should hide name field and send empty name when showName is false', (tester) async {
+    final signUp = await _pumpSignUp(tester, showName: false);
+    expect(_name, findsNothing);
+    await _enter(tester, _email, 'ana@x.com');
+    await _enter(tester, _password, 'segredo12');
+    await _enter(tester, _confirm, 'segredo12');
+
+    await _tapSubmit(tester);
+
+    expect(signUp.calls.single.name, '');
+    expect(signUp.calls.single.email, 'ana@x.com');
+  });
+
+  testWidgets('should submit with empty name when nameRequired is false', (tester) async {
+    final signUp = await _pumpSignUp(tester, nameRequired: false);
+    await _fill(tester, name: '');
+
+    await _tapSubmit(tester);
+
+    expect(signUp.calls.single.name, '');
+    expect(find.text(_required), findsNothing);
+  });
+
+  testWidgets('should still require name when nameRequired is true by default', (tester) async {
+    final signUp = await _pumpSignUp(tester, nameRequired: true);
+    await _fill(tester, name: '');
+
+    await _tapSubmit(tester);
+
+    expect(signUp.calls, isEmpty);
+    expect(_errorIn(_name, _required), findsOneWidget);
+  });
+
+  testWidgets('should disable fields and show loading while submitting then restore', (tester) async {
+    final completer = Completer<String?>();
+    final signUp = await _pumpSignUp(tester, answer: () => completer.future, extraFields: [_cpfField]);
+    await _fill(tester, cpf: _validCpf);
+    for (final field in [_name, _email, _cpf, _password, _confirm]) {
+      expect(_enabled(tester, field), isTrue);
+    }
+    expect(tester.widget<AppButton>(_submit).loading, isFalse);
+
+    await _tapVisible(tester, _submitLabel);
+    await tester.pump();
+
+    expect(signUp.calls, hasLength(1));
+    for (final field in [_name, _email, _cpf, _password, _confirm]) {
+      expect(_enabled(tester, field), isFalse);
+    }
+    expect(tester.widget<AppButton>(_submit).loading, isTrue);
+
+    completer.complete(null);
+    await tester.pumpAndSettle();
+
+    for (final field in [_name, _email, _cpf, _password, _confirm]) {
+      expect(_enabled(tester, field), isTrue);
+    }
+    expect(tester.widget<AppButton>(_submit).loading, isFalse);
+  });
+
+  testWidgets('should lock the form when submitted with Enter on the last field', (tester) async {
+    final completer = Completer<String?>();
+    final signUp = await _pumpSignUp(tester, answer: () => completer.future);
+    await _fill(tester);
+
+    await _pressDone(tester);
+
+    expect(signUp.calls, hasLength(1));
+    expect(_enabled(tester, _email), isFalse);
+    expect(_enabled(tester, _confirm), isFalse);
+    expect(tester.widget<AppButton>(_submit).loading, isTrue);
+
+    completer.complete(null);
+    await tester.pumpAndSettle();
+    expect(_enabled(tester, _email), isTrue);
+    expect(tester.widget<AppButton>(_submit).loading, isFalse);
+  });
+
+  testWidgets('should reset autofill form when sign up throws', (tester) async {
+    await _pumpSignUp(tester, answer: () async => throw StateError('boom'));
+    await _fill(tester);
+    tester.testTextInput.log.clear();
+
+    await _tapVisible(tester, _submitLabel);
+    await tester.pump();
+    expect(tester.takeException(), isA<StateError>());
+    await tester.pumpAndSettle();
+
+    expect(_autofillResets(tester), isNotEmpty);
+  });
+
+  testWidgets('should not reset autofill form when sign up succeeds', (tester) async {
+    await _pumpSignUp(tester);
+    await _fill(tester);
+    tester.testTextInput.log.clear();
+
+    await _tapSubmit(tester);
+
+    expect(_autofillResets(tester), isEmpty);
+  });
+
+  testWidgets('should show required error on empty password with filled confirmation', (tester) async {
+    final signUp = await _pumpSignUp(tester);
+    await _fill(tester, password: '', confirm: 'segredo12');
+
+    await _tapSubmit(tester);
+
+    expect(signUp.calls, isEmpty);
+    expect(_errorIn(_password, _required), findsOneWidget);
+  });
+
+  testWidgets('should move focus from e-mail to password when the name is hidden', (tester) async {
+    await _pumpSignUp(tester, showName: false);
+    await tester.showKeyboard(_email);
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+
+    expect(_hasFocus(tester, _password), isTrue);
+  });
+
+  testWidgets('should drop focus from the field after a server error', (tester) async {
+    await _pumpSignUp(tester, answer: () async => _emailTaken);
+    await _fill(tester);
+    await tester.showKeyboard(_confirm);
+    await tester.pump();
+    expect(_hasFocus(tester, _confirm), isTrue);
+
+    await _tapSubmit(tester);
+
+    expect(find.text(_emailTaken), findsOneWidget);
+    for (final field in [_name, _email, _password, _confirm]) {
+      expect(_hasFocus(tester, field), isFalse);
+    }
   });
 
   testWidgets('should show sign in link only when onSignIn is given', (tester) async {
