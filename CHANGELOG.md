@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.0
+
+- Added `AppTextField.search`: a magnifier at the start, a placeholder (no floating label), no capitalization
+  and the "search" keyboard action. Size and borders come from the app theme.
+- `AppDropdownField`: the text uses the same style as `AppTextField` (`bodyLarge`) instead of the heavier
+  Material default (`titleMedium`).
+
 ## 0.18.0
 
 - Added `AppWidthFrame`: on wide web screens (desktop browser) keeps the app in a centered column of

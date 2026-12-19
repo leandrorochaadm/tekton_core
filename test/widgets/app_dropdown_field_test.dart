@@ -40,6 +40,20 @@ void main() {
     expect(haptics, contains('HapticFeedbackType.selectionClick'));
   });
 
+  testWidgets('uses the same text style as AppTextField (bodyLarge)', (
+    tester,
+  ) async {
+    await pumpComponent(tester, field(initialValue: 'a'));
+    final inner = tester.widget<DropdownButton<String>>(
+      find.byType(DropdownButton<String>),
+    );
+    final bodyLarge = Theme.of(
+      tester.element(find.byType(DropdownButtonFormField<String>)),
+    ).textTheme.bodyLarge;
+
+    expect(inner.style, bodyLarge);
+  });
+
   testWidgets('stays disabled when onChanged is null', (tester) async {
     final haptics = recordHaptics(tester);
     await pumpComponent(tester, field());

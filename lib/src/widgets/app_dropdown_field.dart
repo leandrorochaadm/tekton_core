@@ -59,6 +59,9 @@ class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> {
           initialValue: widget.initialValue,
           validator: widget.validator,
           isExpanded: widget.isExpanded,
+          // The Material default is `titleMedium`, which is heavier than the
+          // `bodyLarge` an [AppTextField] uses: same look means same text style.
+          style: Theme.of(context).textTheme.bodyLarge,
           onChanged: disabled
               ? null
               : (value) {

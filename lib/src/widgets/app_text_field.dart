@@ -337,6 +337,44 @@ class AppTextField extends StatefulWidget {
     );
   }
 
+  /// Search field: a magnifier at the start, a placeholder and no floating label.
+  ///
+  /// Meant for a filter box above a list. The size and the borders come from the
+  /// app theme, like any other field; the clear button shows while there is text.
+  /// The keyboard action is "search" and the text is not capitalized.
+  factory AppTextField.search({
+    Key? key,
+    FocusNode? focusNode,
+    TextEditingController? controller,
+    String hintText = 'Buscar',
+    String? initialValue,
+    void Function(String?)? onChanged,
+    void Function(String)? onSubmitted,
+    bool enabled = true,
+    bool showClearButton = true,
+    bool autofocus = false,
+  }) {
+    return AppTextField(
+      key: key,
+      focusNode: focusNode,
+      controller: controller,
+      initialValue: initialValue,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      enabled: enabled,
+      showClearButton: showClearButton,
+      autofocus: autofocus,
+      textCapitalization: TextCapitalization.none,
+      textInputAction: TextInputAction.search,
+      // The placeholder goes through the decoration on purpose: `hintText` of
+      // the widget would also become the floating label.
+      decoration: InputDecoration(
+        hintText: hintText,
+        prefixIcon: Icon(AppIcons.search.regular, size: AppSizes.iconLarge),
+      ),
+    );
+  }
+
   /// The field's focus node. When `null`, the widget creates and disposes its own.
   final FocusNode? focusNode;
 

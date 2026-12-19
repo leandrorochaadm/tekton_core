@@ -236,6 +236,52 @@ void main() {
     );
   });
 
+  group('AppTextField.search', () {
+    testWidgets('should show the magnifier and the placeholder without a floating label', (tester) async {
+      await pumpField(tester, AppTextField.search(hintText: 'Buscar eventos...'));
+
+      expect(find.byIcon(AppIcons.search.regular), findsOneWidget);
+      expect(find.text('Buscar eventos...'), findsOneWidget);
+      final decoration = tester.widget<InputDecorator>(find.byType(InputDecorator)).decoration;
+      expect(decoration.labelText, isNull);
+    });
+
+    testWidgets('should report typed text and show the clear button while there is text', (tester) async {
+      String? last;
+      await pumpField(tester, AppTextField.search(onChanged: (v) => last = v));
+
+      expect(find.byIcon(AppIcons.close.regular), findsNothing);
+      await tester.enterText(find.byType(TextField), 'show');
+      await tester.pump();
+
+      expect(last, 'show');
+      expect(find.byIcon(AppIcons.close.regular), findsOneWidget);
+    });
+
+    testWidgets('should not capitalize and should use the search action', (tester) async {
+      await pumpField(tester, AppTextField.search());
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.textCapitalization, TextCapitalization.none);
+      expect(field.textInputAction, TextInputAction.search);
+    });
+
+    testWidgets('should not make the field taller than one without an icon', (tester) async {
+      await pumpField(
+        tester,
+        const Column(
+          children: [
+            AppTextField(decoration: InputDecoration(hintText: 'a')),
+          ],
+        ),
+      );
+      final plain = tester.getSize(find.byType(TextField)).height;
+      await pumpField(tester, Column(children: [AppTextField.search()]));
+
+      expect(tester.getSize(find.byType(TextField)).height, plain);
+    });
+  });
+
   group('AppTextField.currency', () {
     testWidgets('should mask typed digits as cents by default', (tester) async {
       await pumpField(
