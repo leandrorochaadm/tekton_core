@@ -25,6 +25,7 @@ export 'src/widgets/app_list_view.dart';
 export 'src/widgets/app_password_field.dart';
 export 'src/widgets/app_dropdown_field.dart';
 export 'src/widgets/app_text_field.dart';
+export 'src/widgets/app_width_frame.dart';
 export 'src/widgets/autofill_form_reset.dart';
 export 'src/widgets/hero_scope.dart';
 export 'src/widgets/large_text.dart';

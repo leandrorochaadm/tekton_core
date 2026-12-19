@@ -40,6 +40,14 @@ abstract final class AppInsets {
 abstract final class AppSizes {
   static const touchTarget = 48.0;
 
+  /// Widest the app gets on a wide screen (desktop browser): a large phone / small tablet column.
+  static const appMaxWidth = 480.0;
+
+  /// Soft shadow of the app column on a wide screen (see AppWidthFrame).
+  static const frameShadowAlpha = 0.33;
+  static const frameShadowBlur = 40.0;
+  static const frameShadowSpread = -4.0;
+
   /// Illustration for empty and error states.
   static const illustration = 112.0;
   static const borderThin = 1.0;

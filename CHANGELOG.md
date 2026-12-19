@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0
+
+- Added `AppWidthFrame`: on wide web screens (desktop browser) keeps the app in a centered column of
+  `AppSizes.appMaxWidth` (480) with a soft shadow, over a static horizontal gradient (light next to the
+  column, dark at the screen edges, from the theme colors). Web only by default (`enabled`), and the app
+  keeps its state when the window crosses the limit.
+- Added `AppSizes.appMaxWidth` and the `AppSizes.frameShadow*` tokens.
+
 ## 0.17.0
 
 - `AppSignUpScreen`: added `showName` (hides the name field; `AppSignUpData.name` comes as `''`) and
