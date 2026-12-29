@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 /// Non-breaking space: a value and its unit never end up on different lines ("R$ / 7,90").
 const nbsp = ' ';
 
@@ -15,3 +17,8 @@ String formatPrice(int cents) {
       .replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
   return '${sign}R\$$nbsp$grouped,$rest';
 }
+
+final NumberFormat _decimal = NumberFormat.decimalPattern('pt_BR');
+
+/// Formats a number in the Brazilian pattern: 1234.5 -> "1.234,5" (point for thousands, comma for decimals).
+String formatNumber(num value) => _decimal.format(value);
