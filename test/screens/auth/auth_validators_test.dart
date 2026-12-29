@@ -30,9 +30,7 @@ void main() {
       );
     });
 
-    test(
-        'should return invalidEmail when domain has no dot or email has inner space',
-        () {
+    test('should return invalidEmail when domain has no dot or email has inner space', () {
       expect(AppAuthValidators.email('ana@x'), AppAuthFieldError.invalidEmail);
       expect(
         AppAuthValidators.email('ana @x.com'),
@@ -49,9 +47,7 @@ void main() {
       );
     });
 
-    test(
-        'should return passwordTooShort when password is shorter than minLength',
-        () {
+    test('should return passwordTooShort when password is shorter than minLength', () {
       expect(
         AppAuthValidators.newPassword('abcdefg', minLength: 8),
         AppAuthFieldError.passwordTooShort,
@@ -68,6 +64,17 @@ void main() {
 
     test('should not trim new password', () {
       expect(AppAuthValidators.newPassword('   ', minLength: 3), isNull);
+    });
+  });
+
+  group('newPassword maxLength', () {
+    test('should return too long only above maxLength', () {
+      expect(AppAuthValidators.newPassword('a' * 71, minLength: 8, maxLength: 71), isNull);
+      expect(
+        AppAuthValidators.newPassword('a' * 72, minLength: 8, maxLength: 71),
+        AppAuthFieldError.passwordTooLong,
+      );
+      expect(AppAuthValidators.newPassword('a' * 500, minLength: 8), isNull);
     });
   });
 

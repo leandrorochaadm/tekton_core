@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.20.0
+
+- Added `AppPasswordRule` and `AppPasswordChecklist`: live list of password requirements that turns green (filled
+  check, animated; at once with reduce motion) as the person types. Read by screen readers as "label, met/unmet".
+- `AppSignUpScreen`: added `passwordRules` (shows the checklist below the password field; "required" and "too
+  short" are then not written under the field, but still block sending), `maxPasswordLength` (the "too long"
+  message shows as it is typed), `nameValidator` and `emailValidator` (the app's own rules; the name one runs only
+  for a filled name, the e-mail one only after the standard format passed) and `submitOnlyWhenValid` (the button
+  stays disabled until every field is valid and the required acceptance is checked; Enter does not send either).
+- `AppSignUpScreen`: `onOpenPrivacy` without `onOpenTerms` now shows a required "I accept the privacy policy" check
+  box (`AppSignUpTexts.privacyOnlyPrefix`). **Behavior change:** before, `onOpenPrivacy` alone showed nothing.
+- Added `AppAuthFieldError.passwordTooLong`, `AppAuthFieldErrorTexts.passwordTooLong` and the `maxLength`
+  parameter of `AppAuthValidators.newPassword` and `AppAuthFieldErrorTexts.messageFor`.
+  **Breaking for apps that use `AppAuthFieldError` directly:** the new enum value breaks an exhaustive `switch`.
+  Apps that only use the ready-made screens are not affected.
+
 ## 0.19.0
 
 - Added `AppTextField.search`: a magnifier at the start, a placeholder (no floating label), no capitalization

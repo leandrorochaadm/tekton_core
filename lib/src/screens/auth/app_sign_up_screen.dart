@@ -12,7 +12,9 @@ import '../../theme/tokens.dart';
 import '../../widgets/app_password_field.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/autofill_form_reset.dart';
+import '../../widgets/app_password_checklist.dart';
 import 'app_auth_scaffold.dart';
+import 'app_password_rule.dart';
 import 'app_sign_up_field.dart';
 import 'auth_texts.dart';
 import 'auth_validators.dart';
@@ -60,7 +62,12 @@ class AppSignUpScreen<K extends Object> extends StatefulWidget {
     this.showName = true,
     this.nameRequired = true,
     this.minPasswordLength = 8,
+    this.maxPasswordLength,
     this.passwordValidator,
+    this.passwordRules = const [],
+    this.nameValidator,
+    this.emailValidator,
+    this.submitOnlyWhenValid = false,
     this.onOpenTerms,
     this.onOpenPrivacy,
     this.initialEmail,
@@ -69,7 +76,11 @@ class AppSignUpScreen<K extends Object> extends StatefulWidget {
     this.header,
     this.footer,
     this.texts = const AppSignUpTexts(),
-  }) : assert(minPasswordLength >= 1, 'minPasswordLength must be at least 1');
+  })  : assert(minPasswordLength >= 1, 'minPasswordLength must be at least 1'),
+        assert(
+          maxPasswordLength == null || maxPasswordLength >= minPasswordLength,
+          'maxPasswordLength must be null or at least minPasswordLength',
+        );
 
   final AppSignUpCallback<K> onSignUp;
 
@@ -84,14 +95,35 @@ class AppSignUpScreen<K extends Object> extends StatefulWidget {
   final bool nameRequired;
   final int minPasswordLength;
 
+  /// Null means no maximum. A longer password shows the "too long" message as it is typed.
+  final int? maxPasswordLength;
+
   /// The app's own password rule, called only for a password that already has the minimum length.
   /// Returns the message to show, or `null` when valid.
   final String? Function(String password)? passwordValidator;
 
-  /// Null hides the terms checkbox, and the terms are not required.
+  /// Requirements listed live below the password field. When not empty, the "required" and "too short"
+  /// messages are not written under the field (the checklist already shows them), but they still block
+  /// the sending.
+  final List<AppPasswordRule> passwordRules;
+
+  /// The app's own name rule, called with the trimmed name, only when it is not empty and after the
+  /// field is left or before sending. Returns the message to show, or `null` when valid.
+  final String? Function(String name)? nameValidator;
+
+  /// The app's own e-mail rule, called with the trimmed e-mail, only after the standard format passed.
+  /// Returns the message to show, or `null` when valid.
+  final String? Function(String email)? emailValidator;
+
+  /// True keeps the button disabled while any field is invalid or a required acceptance is unchecked.
+  /// False keeps it always enabled and checks everything on send.
+  final bool submitOnlyWhenValid;
+
+  /// Not null shows the terms checkbox, and the terms are required.
   final VoidCallback? onOpenTerms;
 
-  /// Null hides the privacy policy link. Only used with [onOpenTerms].
+  /// Null hides the privacy policy link. With [onOpenTerms] it joins the terms text; alone it shows a
+  /// required "I accept the privacy policy" checkbox.
   final VoidCallback? onOpenPrivacy;
   final String? initialEmail;
   final Widget? logo;
@@ -143,6 +175,10 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
   /// Kept so the text does not vanish while the error section collapses.
   String _lastSubmitError = '';
 
+  /// Terms and privacy policy, or only the privacy policy when there is no terms callback.
+  bool get _needsAcceptance => widget.onOpenTerms != null || widget.onOpenPrivacy != null;
+  bool get _privacyOnly => widget.onOpenTerms == null && widget.onOpenPrivacy != null;
+
   /// Null until the first shake; each new value shakes the form.
   int? _shakeCount;
   bool _submitting = false;
@@ -178,19 +214,31 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
 
   String? _messageFor(_FieldState field) {
     final errors = widget.texts.fieldErrors;
-    String? from(AppAuthFieldError? error) =>
-        error == null ? null : errors.messageFor(error, minLength: widget.minPasswordLength);
+    String? from(AppAuthFieldError? error) => error == null
+        ? null
+        : errors.messageFor(error, minLength: widget.minPasswordLength, maxLength: widget.maxPasswordLength);
 
     if (field == _name) {
-      return widget.nameRequired ? from(AppAuthValidators.requiredText(field.text)) : null;
+      final required = widget.nameRequired ? from(AppAuthValidators.requiredText(field.text)) : null;
+      if (required != null) return required;
+      final name = field.text.trim();
+      return name.isEmpty ? null : widget.nameValidator?.call(name);
     }
-    if (field == _email) return from(AppAuthValidators.email(field.text));
+    if (field == _email) {
+      return from(AppAuthValidators.email(field.text)) ?? widget.emailValidator?.call(field.text.trim());
+    }
     if (field == _password) {
       final error = AppAuthValidators.newPassword(
         field.text,
         minLength: widget.minPasswordLength,
+        maxLength: widget.maxPasswordLength,
       );
-      return from(error) ?? widget.passwordValidator?.call(field.text);
+      if (error != null) {
+        // The checklist already shows an empty or short password.
+        final listed = widget.passwordRules.isNotEmpty && error != AppAuthFieldError.passwordTooLong;
+        return listed ? null : from(error);
+      }
+      return widget.passwordValidator?.call(field.text);
     }
     if (field == _confirm) {
       return from(AppAuthValidators.confirmation(field.text, _password.text));
@@ -199,6 +247,26 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
   }
 
   void _check(_FieldState field) => field.error = _messageFor(field);
+
+  bool get _passwordValid =>
+      AppAuthValidators.newPassword(
+            _password.text,
+            minLength: widget.minPasswordLength,
+            maxLength: widget.maxPasswordLength,
+          ) ==
+          null &&
+      widget.passwordValidator?.call(_password.text) == null &&
+      widget.passwordRules.every((rule) => rule.isMet(_password.text));
+
+  /// Pure: writes no error text and does not touch the focus.
+  bool _isInvalid(_FieldState field) {
+    if (field == _password) return !_passwordValid;
+    return _messageFor(field) != null;
+  }
+
+  bool get _formValid => !_fields.any(_isInvalid) && (!_needsAcceptance || _termsAccepted);
+
+  bool get _passwordTooLong => widget.maxPasswordLength != null && _password.text.length > widget.maxPasswordLength!;
 
   void _onFocusChanged(_FieldState field) {
     if (field.focus.hasFocus) {
@@ -215,7 +283,8 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
   void _onChanged(_FieldState field) {
     setState(() {
       _submitError = null;
-      if (field.error != null) _check(field);
+      // Too long shows (and clears) as it is typed, without leaving the field.
+      if (field.error != null || (field == _password && _passwordTooLong)) _check(field);
       if (field == _password && _confirm.touched) _check(_confirm);
     });
   }
@@ -231,7 +300,8 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
 
   Future<void> _submit() async {
     if (_submitting) return;
-    final termsMissing = widget.onOpenTerms != null && !_termsAccepted;
+    if (widget.submitOnlyWhenValid && !_formValid) return;
+    final termsMissing = _needsAcceptance && !_termsAccepted;
     setState(() {
       for (final field in _fields) {
         field.touched = true;
@@ -241,7 +311,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
       if (termsMissing) _shakeCount = (_shakeCount ?? 0) + 1;
     });
     for (final field in _fields) {
-      if (field.error != null) {
+      if (field.error != null || _isInvalid(field)) {
         field.focus.requestFocus();
         return;
       }
@@ -325,7 +395,7 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
           mainAxisSize: MainAxisSize.min,
           children: [
             _form(texts),
-            if (widget.onOpenTerms != null) ...[
+            if (_needsAcceptance) ...[
               const SizedBox(height: AppSpacing.s16),
               _terms(context),
             ],
@@ -345,7 +415,12 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
               ),
             ),
             const SizedBox(height: AppSpacing.s24),
-            AppButton(label: texts.submit, onPressed: _submit, loading: _submitting, expand: true),
+            AppButton(
+              label: texts.submit,
+              onPressed: widget.submitOnlyWhenValid && !_formValid ? null : _submit,
+              loading: _submitting,
+              expand: true,
+            ),
             if (onSignIn != null) ...[
               const SizedBox(height: AppSpacing.s24),
               Wrap(
@@ -413,6 +488,10 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
             onChanged: (_) => _onChanged(_password),
             onSubmitted: (_) => _focusNext(_password),
           ),
+          if (widget.passwordRules.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s8),
+            AppPasswordChecklist(password: _password.text, rules: widget.passwordRules),
+          ],
           const SizedBox(height: AppSpacing.s16),
           AppPasswordField(
             controller: _confirm.controller,
@@ -456,10 +535,12 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
     );
   }
 
-  /// Only built with `onOpenTerms`. A tap on a link beats the tap that toggles the box, because
+  /// Only built with `onOpenTerms` or `onOpenPrivacy`. A tap on a link beats the tap that toggles the box, because
   /// the span recognizer sits deeper in the tree.
   Widget _terms(BuildContext context) {
     final texts = widget.texts;
+    final privacyOnly = _privacyOnly;
+    final prefix = privacyOnly ? texts.privacyOnlyPrefix : texts.termsPrefix;
     final linkStyle = TextStyle(
       color: context.colors.primary,
       decoration: TextDecoration.underline,
@@ -477,7 +558,9 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
               AppCheckbox(
                 value: _termsAccepted,
                 onChanged: _setTerms,
-                semanticLabel: '${texts.termsPrefix}${texts.termsLink}',
+                semanticLabel: privacyOnly
+                    ? '${texts.privacyOnlyPrefix}${texts.privacyLink}'
+                    : '${texts.termsPrefix}${texts.termsLink}',
               ),
               Expanded(
                 child: GestureDetector(
@@ -489,13 +572,20 @@ class _AppSignUpScreenState<K extends Object> extends State<AppSignUpScreen<K>> 
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(text: texts.termsPrefix),
-                        TextSpan(
-                          text: texts.termsLink,
-                          style: linkStyle,
-                          recognizer: _termsTap,
-                        ),
-                        if (widget.onOpenPrivacy != null) ...[
+                        TextSpan(text: prefix),
+                        if (privacyOnly)
+                          TextSpan(
+                            text: texts.privacyLink,
+                            style: linkStyle,
+                            recognizer: _privacyTap,
+                          )
+                        else
+                          TextSpan(
+                            text: texts.termsLink,
+                            style: linkStyle,
+                            recognizer: _termsTap,
+                          ),
+                        if (!privacyOnly && widget.onOpenPrivacy != null) ...[
                           TextSpan(text: texts.privacyJoiner),
                           TextSpan(
                             text: texts.privacyLink,

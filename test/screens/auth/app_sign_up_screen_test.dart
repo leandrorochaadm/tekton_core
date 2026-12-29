@@ -89,6 +89,11 @@ Future<_FakeSignUp> _pumpSignUp(
   String? initialEmail,
   bool showName = true,
   bool nameRequired = true,
+  int? maxPasswordLength,
+  List<AppPasswordRule> passwordRules = const [],
+  String? Function(String)? nameValidator,
+  String? Function(String)? emailValidator,
+  bool submitOnlyWhenValid = false,
   AppSignUpTexts texts = const AppSignUpTexts(),
 }) async {
   final signUp = _FakeSignUp(answer);
@@ -104,6 +109,11 @@ Future<_FakeSignUp> _pumpSignUp(
       initialEmail: initialEmail,
       showName: showName,
       nameRequired: nameRequired,
+      maxPasswordLength: maxPasswordLength,
+      passwordRules: passwordRules,
+      nameValidator: nameValidator,
+      emailValidator: emailValidator,
+      submitOnlyWhenValid: submitOnlyWhenValid,
       texts: texts,
     ),
   );
@@ -161,7 +171,358 @@ Future<void> _pressDone(WidgetTester tester) async {
   await tester.pump();
 }
 
+const _tooLong71 = 'Use no máximo 71 caracteres.';
+const _strongPassword = 'Segredo12';
+
+final _rules = [
+  AppPasswordRule(label: 'Pelo menos 8 caracteres', isMet: (p) => p.length >= 8),
+  AppPasswordRule(label: 'Uma letra maiúscula', isMet: (p) => p.contains(RegExp('[A-Z]'))),
+  AppPasswordRule(label: 'Uma letra minúscula', isMet: (p) => p.contains(RegExp('[a-z]'))),
+  AppPasswordRule(label: 'Um número', isMet: (p) => p.contains(RegExp(r'\d'))),
+];
+
+Future<_FakeSignUp> _pumpStrict(
+  WidgetTester tester, {
+  VoidCallback? onOpenPrivacy,
+  VoidCallback? onOpenTerms,
+  Future<String?> Function()? answer,
+  String? Function(String)? passwordValidator,
+}) {
+  return _pumpSignUp(
+    tester,
+    answer: answer,
+    passwordRules: _rules,
+    maxPasswordLength: 71,
+    submitOnlyWhenValid: true,
+    onOpenPrivacy: onOpenPrivacy ?? () {},
+    onOpenTerms: onOpenTerms,
+    passwordValidator: passwordValidator,
+  );
+}
+
+bool _submitEnabled(WidgetTester tester) => tester.widget<AppButton>(_submit).onPressed != null;
+
+Future<void> _checkBox(WidgetTester tester) async {
+  await _tapVisible(tester, find.byType(Checkbox));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _blur(WidgetTester tester) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+}
+
+Color _ruleColor(WidgetTester tester, String label) => tester
+    .widget<AnimatedDefaultTextStyle>(
+      find.ancestor(of: find.text(label), matching: find.byType(AnimatedDefaultTextStyle)).first,
+    )
+    .style
+    .color!;
+
 void main() {
+  testWidgets('should keep 0.17.0 behavior when no new parameter is given', (tester) async {
+    final signUp = await _pumpSignUp(tester);
+
+    expect(find.byType(AppPasswordChecklist), findsNothing);
+    expect(_submitEnabled(tester), isTrue);
+    await _tapSubmit(tester);
+    expect(signUp.calls, isEmpty);
+    expect(_errorIn(_name, _required), findsOneWidget);
+    expect(_errorIn(_password, _required), findsOneWidget);
+    expect(find.byType(Checkbox), findsNothing);
+  });
+
+  testWidgets('should disable button when form is empty', (tester) async {
+    await _pumpStrict(tester);
+
+    expect(_submitEnabled(tester), isFalse);
+    expect(find.byType(AppPasswordChecklist), findsOneWidget);
+    final success = Theme.of(tester.element(_submit)).extension<AppStatusColors>()!.success;
+    expect(_ruleColor(tester, 'Um número'), isNot(success));
+  });
+
+  testWidgets('should enable button when every field is valid', (tester) async {
+    final signUp = await _pumpStrict(tester);
+    await _fill(tester, password: _strongPassword);
+    await _checkBox(tester);
+
+    expect(_submitEnabled(tester), isTrue);
+    final success = Theme.of(tester.element(_submit)).extension<AppStatusColors>()!.success;
+    for (final rule in _rules) {
+      expect(_ruleColor(tester, rule.label), isSameColorAs(success));
+    }
+    await _tapSubmit(tester);
+    expect(signUp.calls.single.password, _strongPassword);
+  });
+
+  testWidgets('should keep button disabled when a password rule is unmet', (tester) async {
+    await _pumpStrict(tester);
+    await _fill(tester, password: 'segredo12');
+    await _checkBox(tester);
+
+    final success = Theme.of(tester.element(_submit)).extension<AppStatusColors>()!.success;
+    expect(_ruleColor(tester, 'Uma letra maiúscula'), isNot(success));
+    expect(_ruleColor(tester, 'Um número'), isSameColorAs(success));
+    expect(_submitEnabled(tester), isFalse);
+  });
+
+  testWidgets('should keep button disabled when confirmation differs', (tester) async {
+    await _pumpStrict(tester);
+    await _fill(tester, password: _strongPassword, confirm: 'Segredo13');
+    await _checkBox(tester);
+    await _blur(tester);
+
+    expect(_submitEnabled(tester), isFalse);
+    expect(_errorIn(_confirm, _mismatch), findsOneWidget);
+  });
+
+  testWidgets('should keep button disabled until privacy box is checked', (tester) async {
+    await _pumpStrict(tester);
+    await _fill(tester, password: _strongPassword);
+
+    expect(_checked(tester), isFalse);
+    expect(_submitEnabled(tester), isFalse);
+    await _checkBox(tester);
+    expect(_submitEnabled(tester), isTrue);
+    expect(find.text(_termsNotAccepted), findsNothing);
+  });
+
+  testWidgets('should not submit with enter key while form is invalid', (tester) async {
+    final signUp = await _pumpStrict(tester);
+    await _fill(tester, password: 'segredo12');
+
+    await _pressDone(tester);
+    await tester.pumpAndSettle();
+
+    expect(signUp.calls, isEmpty);
+  });
+
+  testWidgets('should accept 71 chars and show too long message at 72 while typing', (tester) async {
+    await _pumpStrict(tester);
+    final at71 = 'Aa1${'b' * 68}';
+
+    await _enter(tester, _password, at71);
+    expect(_errorIn(_password, _tooLong71), findsNothing);
+
+    await _enter(tester, _password, '${at71}b');
+    expect(_hasFocus(tester, _password), isTrue);
+    expect(_errorIn(_password, _tooLong71), findsOneWidget);
+  });
+
+  testWidgets('should clear too long message when password gets back to limit', (tester) async {
+    await _pumpStrict(tester);
+    final at71 = 'Aa1${'b' * 68}';
+
+    await _enter(tester, _password, '${at71}b');
+    expect(_errorIn(_password, _tooLong71), findsOneWidget);
+    await _enter(tester, _password, at71);
+    await tester.pumpAndSettle();
+
+    expect(_errorIn(_password, _tooLong71), findsNothing);
+  });
+
+  testWidgets('should not show required or too short text when rules are given', (tester) async {
+    await _pumpStrict(tester);
+
+    await _enter(tester, _password, '');
+    await _blur(tester);
+    expect(_errorIn(_password, _required), findsNothing);
+
+    await _enter(tester, _password, 'Ab1');
+    await _blur(tester);
+    expect(_errorIn(_password, _tooShort), findsNothing);
+    expect(find.text(_tooShort), findsNothing);
+  });
+
+  testWidgets('should still block submit on empty password when rules are given', (tester) async {
+    final signUp = await _pumpSignUp(tester, passwordRules: _rules, onOpenPrivacy: () {});
+    await _fill(tester, password: _strongPassword);
+    await _enter(tester, _password, '');
+    await _checkBox(tester);
+
+    await _tapSubmit(tester);
+
+    expect(signUp.calls, isEmpty);
+    expect(_errorIn(_password, _required), findsNothing);
+  });
+
+  testWidgets('should show password validator message and block submit', (tester) async {
+    await _pumpStrict(tester, passwordValidator: (_) => 'Essa senha é fraca.');
+    await _fill(tester, password: _strongPassword);
+    await _checkBox(tester);
+    await _blur(tester);
+
+    expect(_errorIn(_password, 'Essa senha é fraca.'), findsOneWidget);
+    expect(_submitEnabled(tester), isFalse);
+  });
+
+  testWidgets('should show name validator message on blur', (tester) async {
+    final signUp = await _pumpSignUp(
+      tester,
+      nameValidator: (name) => name.length < 3 ? 'O nome é curto.' : null,
+    );
+    await _fill(tester, name: 'Al');
+    await _blur(tester);
+
+    expect(_errorIn(_name, 'O nome é curto.'), findsOneWidget);
+    await _tapSubmit(tester);
+    expect(signUp.calls, isEmpty);
+  });
+
+  testWidgets('should not call name validator when name is blank', (tester) async {
+    var calls = 0;
+    await _pumpSignUp(
+      tester,
+      nameValidator: (_) {
+        calls++;
+        return 'O nome é curto.';
+      },
+    );
+    await _enter(tester, _name, '   ');
+    await _blur(tester);
+
+    expect(_errorIn(_name, _required), findsOneWidget);
+    expect(calls, 0);
+  });
+
+  testWidgets('should show email validator message after format passes', (tester) async {
+    String? received;
+    await _pumpSignUp(
+      tester,
+      emailValidator: (email) {
+        received = email;
+        return 'Use seu e-mail pessoal.';
+      },
+    );
+    await _enter(tester, _email, ' ana@x.com ');
+    await _blur(tester);
+
+    expect(received, 'ana@x.com');
+    expect(_errorIn(_email, 'Use seu e-mail pessoal.'), findsOneWidget);
+  });
+
+  testWidgets('should skip email validator when format is invalid', (tester) async {
+    var calls = 0;
+    await _pumpSignUp(
+      tester,
+      emailValidator: (_) {
+        calls++;
+        return 'Use seu e-mail pessoal.';
+      },
+    );
+    await _enter(tester, _email, 'ana.x.com');
+    await _blur(tester);
+
+    expect(_errorIn(_email, _invalidEmail), findsOneWidget);
+    expect(calls, 0);
+  });
+
+  testWidgets('should show privacy only check box when only onOpenPrivacy is given', (tester) async {
+    await _pumpSignUp(tester, onOpenPrivacy: () {});
+
+    expect(find.text('Li e aceito a política de privacidade'), findsOneWidget);
+    expect(find.textContaining('termos'), findsNothing);
+    expect(_checked(tester), isFalse);
+    final checkbox = tester.widget<AppCheckbox>(find.byType(AppCheckbox));
+    expect(checkbox.semanticLabel, 'Li e aceito a política de privacidade');
+  });
+
+  testWidgets('should open privacy and keep box unchecked when link is tapped', (tester) async {
+    var privacy = 0;
+    await _pumpSignUp(tester, onOpenPrivacy: () => privacy++);
+
+    await _tapOnText(tester, 'política de privacidade');
+
+    expect(privacy, 1);
+    expect(_checked(tester), isFalse);
+  });
+
+  testWidgets('should block submit and show custom message when privacy is not accepted', (tester) async {
+    final signUp = await _pumpSignUp(
+      tester,
+      onOpenPrivacy: () {},
+      texts: const AppSignUpTexts(fieldErrors: AppAuthFieldErrorTexts(termsNotAccepted: 'Aceite a política.')),
+    );
+    await _fill(tester);
+
+    await _tapSubmit(tester);
+
+    expect(signUp.calls, isEmpty);
+    expect(find.text('Aceite a política.'), findsOneWidget);
+    expect(_shakeTrigger(tester), isNotNull);
+  });
+
+  testWidgets('should keep terms and privacy text when both callbacks are given', (tester) async {
+    await _pumpSignUp(tester, onOpenTerms: () {}, onOpenPrivacy: () {});
+
+    expect(find.text('Li e aceito os termos de uso e a política de privacidade'), findsOneWidget);
+  });
+
+  testWidgets('should show callback message under form and keep typed values', (tester) async {
+    await _pumpStrict(tester, answer: () async => _emailTaken);
+    await _fill(tester, password: _strongPassword);
+    await _checkBox(tester);
+
+    await _tapSubmit(tester);
+
+    expect(find.text(_emailTaken), findsOneWidget);
+    expect(_text(tester, _email), 'ana@x.com');
+    expect(_shakeTrigger(tester), isNotNull);
+  });
+
+  testWidgets('should show unexpected error when callback throws', (tester) async {
+    await _pumpStrict(tester, answer: () async => throw StateError('boom'));
+    await _fill(tester, password: _strongPassword);
+    await _checkBox(tester);
+
+    await _tapSubmit(tester);
+
+    expect(find.text(_unexpected), findsOneWidget);
+    expect(tester.takeException(), isA<StateError>());
+  });
+
+  testWidgets('should call onSignUp once when button is tapped twice', (tester) async {
+    final completer = Completer<String?>();
+    final signUp = await _pumpStrict(tester, answer: () => completer.future);
+    await _fill(tester, password: _strongPassword);
+    await _checkBox(tester);
+
+    await _tapVisible(tester, _submitLabel);
+    await tester.pump();
+    await tester.tap(_submitLabel, warnIfMissed: false);
+    await tester.pump();
+
+    expect(signUp.calls, hasLength(1));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    completer.complete(null);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('should use theme colors with altPalette on sign up screen with checklist', (tester) async {
+    for (final palette in [TektonPalette.financialSober, altPalette]) {
+      await pumpScreen(
+        tester,
+        AppSignUpScreen<ProfileField>(
+          onSignUp: _FakeSignUp().call,
+          passwordRules: _rules,
+          maxPasswordLength: 71,
+          submitOnlyWhenValid: true,
+          onOpenPrivacy: () {},
+        ),
+        palette: palette,
+      );
+      await tester.pumpAndSettle();
+      await _enter(tester, _password, '${'Aa1${'b' * 68}'}b');
+      await tester.pumpAndSettle();
+
+      final theme = AppTheme.lightOf(palette);
+      expect(_ruleColor(tester, 'Um número'), isSameColorAs(theme.extension<AppStatusColors>()!.success));
+      expect(_ruleColor(tester, 'Uma letra maiúscula'), isSameColorAs(theme.extension<AppStatusColors>()!.success));
+      expect(_errorIn(_password, _tooLong71), findsOneWidget);
+      expect(_submitEnabled(tester), isFalse);
+    }
+  });
+
   testWidgets('should call onSignUp with extra values when form is valid', (tester) async {
     final completer = Completer<String?>();
     final signUp = await _pumpSignUp(

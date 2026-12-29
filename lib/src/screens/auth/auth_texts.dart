@@ -2,6 +2,8 @@ import 'auth_validators.dart';
 
 String _passwordTooShort(int minLength) => 'A senha precisa ter pelo menos $minLength caracteres.';
 
+String _passwordTooLong(int maxLength) => 'Use no máximo $maxLength caracteres.';
+
 String _checkEmailMessage(String email) => 'Enviamos um link para $email. Abra o e-mail e siga as instruções.';
 
 String _resendIn(int seconds) => 'Reenviar em $seconds s';
@@ -14,6 +16,7 @@ final class AppAuthFieldErrorTexts {
     this.required = 'Preencha este campo.',
     this.invalidEmail = 'Digite um e-mail válido, como nome@exemplo.com.',
     this.passwordTooShort = _passwordTooShort,
+    this.passwordTooLong = _passwordTooLong,
     this.passwordMismatch = 'As senhas não são iguais.',
     this.termsNotAccepted = 'Marque que você aceita os termos para continuar.',
   });
@@ -21,21 +24,28 @@ final class AppAuthFieldErrorTexts {
   final String required;
   final String invalidEmail;
   final String Function(int minLength) passwordTooShort;
+  final String Function(int maxLength) passwordTooLong;
   final String passwordMismatch;
   final String termsNotAccepted;
 
   /// Returns the message for [error].
   ///
-  /// [minLength] is mandatory for [AppAuthFieldError.passwordTooShort] and ignored otherwise.
-  String messageFor(AppAuthFieldError error, {int? minLength}) {
+  /// [minLength] is mandatory for [AppAuthFieldError.passwordTooShort] and [maxLength] for
+  /// [AppAuthFieldError.passwordTooLong]; each is ignored otherwise.
+  String messageFor(AppAuthFieldError error, {int? minLength, int? maxLength}) {
     assert(
       error != AppAuthFieldError.passwordTooShort || minLength != null,
       'minLength is required for passwordTooShort',
+    );
+    assert(
+      error != AppAuthFieldError.passwordTooLong || maxLength != null,
+      'maxLength is required for passwordTooLong',
     );
     return switch (error) {
       AppAuthFieldError.required => required,
       AppAuthFieldError.invalidEmail => invalidEmail,
       AppAuthFieldError.passwordTooShort => passwordTooShort(minLength!),
+      AppAuthFieldError.passwordTooLong => passwordTooLong(maxLength!),
       AppAuthFieldError.passwordMismatch => passwordMismatch,
       AppAuthFieldError.termsNotAccepted => termsNotAccepted,
     };
@@ -89,6 +99,7 @@ final class AppSignUpTexts {
     this.confirmPasswordLabel = 'Confirmar senha',
     this.termsPrefix = 'Li e aceito os ',
     this.termsLink = 'termos de uso',
+    this.privacyOnlyPrefix = 'Li e aceito a ',
     this.privacyJoiner = ' e a ',
     this.privacyLink = 'política de privacidade',
     this.submit = 'Criar conta',
@@ -107,6 +118,7 @@ final class AppSignUpTexts {
   final String confirmPasswordLabel;
   final String termsPrefix;
   final String termsLink;
+  final String privacyOnlyPrefix;
   final String privacyJoiner;
   final String privacyLink;
   final String submit;

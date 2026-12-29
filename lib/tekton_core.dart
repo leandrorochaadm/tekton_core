@@ -22,6 +22,7 @@ export 'src/theme/theme_mode_controller.dart';
 export 'src/theme/tokens.dart';
 export 'src/typography/typography.dart';
 export 'src/widgets/app_list_view.dart';
+export 'src/widgets/app_password_checklist.dart';
 export 'src/widgets/app_password_field.dart';
 export 'src/widgets/app_dropdown_field.dart';
 export 'src/widgets/app_text_field.dart';

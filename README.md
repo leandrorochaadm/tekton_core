@@ -223,6 +223,25 @@ As telas são só visuais e white label: cor, fonte e tamanho vêm do tema; logo
 (`AppLoginTexts`, `AppSignUpTexts`, `AppForgotPasswordTexts`, `AppCheckEmailTexts`). O callback de envio devolve
 `null` quando deu certo (o app navega) ou a mensagem de erro que a tela mostra. Rotas e backend ficam no app.
 
+### Cadastro com checklist de senha
+
+```dart
+AppSignUpScreen<String>(
+  passwordRules: [
+    AppPasswordRule(label: 'Pelo menos 8 caracteres', isMet: (p) => p.length >= 8),
+    AppPasswordRule(label: 'Uma letra maiúscula', isMet: (p) => p.contains(RegExp('[A-Z]'))),
+    AppPasswordRule(label: 'Um número', isMet: (p) => p.contains(RegExp(r'\d'))),
+  ],
+  maxPasswordLength: 71,
+  submitOnlyWhenValid: true, // "Criar conta" fica apagado até tudo estar certo
+  onOpenPrivacy: openPrivacyPolicy, // sozinho: caixa "Li e aceito a política de privacidade"
+  onSignUp: (data) async => await auth.signUp(data.email, data.password), // null = deu certo
+)
+```
+
+As regras de negócio (o que conta como senha boa, nome e e-mail válidos) ficam no app: o pacote só recebe as funções
+(`passwordRules`, `passwordValidator`, `nameValidator`, `emailValidator`).
+
 ### Login
 
 ```dart
