@@ -116,6 +116,30 @@ abstract final class AppSizes {
 
   /// Profile photo at the top of a profile or detail screen (list rows use [listTileLeading]).
   static const avatarLarge = 80.0;
+
+  /// Default height of a bar or line chart on a phone: the main chart of a dashboard (200–280).
+  static const chartHeight = 240.0;
+
+  /// Widest a chart bar gets: wider bars read as blocks, not as values.
+  static const chartBarMaxWidth = 24.0;
+
+  /// Rounded corner at the data end of a bar (the base stays square).
+  static const chartBarRadius = 4.0;
+
+  /// Stroke of a line chart.
+  static const chartStroke = 2.0;
+
+  /// Diameter of the marker on the highlighted point of a line chart.
+  static const chartPoint = 10.0;
+
+  /// Least room between two grid lines (the axis picks round steps that keep at least this much).
+  static const chartTickSpacing = 40.0;
+
+  /// Diameter of a donut chart.
+  static const chartDonut = 200.0;
+
+  /// Height of the thin bar under each row of a ranking.
+  static const chartRankingBar = 6.0;
 }
 
 /// Aspect ratios (width / height) for images, so every photo slot keeps the same shape.
@@ -137,4 +161,10 @@ abstract final class AppOpacity {
 
   /// Glow around a focused text field.
   static const focusGlow = 0.22;
+
+  /// Chart items that are not highlighted while another one is.
+  static const chartMuted = 0.45;
+
+  /// Top of the soft fill under a line chart (it fades to transparent at the base).
+  static const chartArea = 0.24;
 }

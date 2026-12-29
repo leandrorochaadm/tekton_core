@@ -3,6 +3,7 @@
 /// Gathers widgets, formatters and utilities reused by more than one app.
 library;
 
+export 'src/charts/charts.dart';
 export 'src/components/components.dart';
 export 'src/craft/craft.dart';
 export 'src/effects/effects.dart';

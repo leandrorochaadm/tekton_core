@@ -33,3 +33,7 @@
 | Troca de aba | `TabSwitcher` | Aba nova entra sobre a antiga; todas ficam montadas. |
 | Transição de página | `appFadeThroughTransition` | Página antiga some e a nova aparece com fade e escala. |
 | Tom | `AppTone` | Papel de cor (sucesso, perigo…) que define fundo e destaque de um widget. |
+| Item do gráfico | `AppChartEntry` | Rótulo e valor de uma barra, ponto, fatia ou linha do ranking. |
+| Destaque | `highlightIndex` / toque | O item pintado na cor de destaque; os outros ficam apagados (`AppOpacity.chartMuted`). |
+| Balão | `ChartTooltip` | Caixa com rótulo e valor do item tocado, sempre dentro da área do gráfico. |
+| Cores do gráfico | `AppChartTheme` | Extensão opcional do tema do app para ajustar destaque, grade e cores das fatias. |

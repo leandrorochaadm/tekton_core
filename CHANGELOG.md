@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.21.0
+
+- Added charts drawn by the kit (no new dependency), following the theme of the app they run in
+  (`ColorScheme`, `TextTheme`, `AppMotion`; also apps that do not use `AppTheme`):
+  - `AppBarChart`: vertical bars that grow one after the other with a spring; tap or drag shows a tooltip
+    with the value and vibrates (`AppHaptic.selection`); the touched bar jumps and the others mute.
+  - `AppLineChart`: trend line (smooth, never past the data) that draws from left to right, with a soft area
+    and a pulsing last point; tap or drag shows the point and its value. `startAtZero: false` makes the axis
+    span only the values (data far from zero, like a body weight) and says so under the chart.
+  - `AppDonutChart`: part of a whole; arcs sweep in while the ring turns, the touched slice springs out, the
+    center counts the total or the slice value; optional legend.
+  - `AppRankingBars`: ranking with a thin bar per row, filling in cascade while the value counts up;
+    `maxItems` sums the rest into "Outros"; optional `onTap`.
+  - Shared: `AppChartEntry`, `AppChartTexts` (pt-BR texts, replaceable) and `AppChartTheme` (optional theme
+    extension to tune chart colors per brand).
+  - Under reduce motion every chart is drawn in its final state at once; the vibration stays.
+  - The touch tooltip goes above the item, beside it when there is no room above, and stays inside the chart.
+  - Turning reduce motion on in the middle of an animation shows the final state at once.
+- Added `formatNumber` (pt-BR number, "1.234,5") to the formatters.
+- Added the `AppSizes.chart*` and `AppOpacity.chartMuted` (0.45) / `AppOpacity.chartArea` tokens.
+- Added the `example/` app: a gallery of the charts with fictional data (web).
+
 ## 0.20.0
 
 - Added `AppPasswordRule` and `AppPasswordChecklist`: live list of password requirements that turns green (filled

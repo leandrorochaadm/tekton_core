@@ -43,6 +43,11 @@ import 'package:tekton_core/tekton_core.dart';
 | `AppOpacity` | Opacidades fixas, como o véu sobre a imagem de fundo |
 | `AppNavigationBar` | Barra de abas com indicador deslizante e ação central opcional |
 | `TabSwitcher` | Corpo das abas: troca com crossfade e escala, mantendo o estado de cada uma |
+| `AppBarChart` | Barras verticais que crescem em cascata com mola; tocar e arrastar mostra o valor |
+| `AppLineChart` | Linha de tendência que se desenha da esquerda para a direita, com área suave e ponto que pulsa |
+| `AppDonutChart` | Rosca (parte do todo): arcos giram ao entrar, fatia tocada salta e o centro conta o valor |
+| `AppRankingBars` | Ranking com barra fina por item, que enche em cascata; agrupa o resto em "Outros" |
+| `AppChartTheme` | Ajuste opcional das cores dos gráficos no tema do app (white label) |
 
 Ação no meio da barra (não é destino) e corpo das abas:
 
@@ -71,6 +76,37 @@ MaterialApp(
 Outra paleta: `AppTheme.lightOf(palette)` e `AppTheme.darkOf(palette)`, com um
 `TektonPalette` seu. A cor de sucesso vem de `context.status.success`. Os tokens
 ficam em `AppRadius.all`, `AppInsets.button`, `AppSpacing` e `AppSizes`.
+
+## Gráficos
+
+Os gráficos usam o tema do app onde rodam (`ColorScheme`, `TextTheme`, `AppMotion`), mesmo sem o `AppTheme`
+do pacote. O app formata os valores com `valueFormat`.
+
+Para ver os quatro funcionando, rode a demonstração em [`example/`](example/README.md):
+`cd example && fvm flutter pub get && fvm flutter run -d chrome`.
+
+No `AppLineChart`, `startAtZero: false` faz o eixo cobrir só os valores (bom para dados longe do zero, como peso) e,
+quando o zero fica de fora, avisa abaixo do gráfico.
+
+```dart
+AppBarChart(
+  semanticLabel: 'Gasto por mês',
+  entries: const [
+    AppChartEntry(label: 'set', value: 2210),
+    AppChartEntry(label: 'out', value: 1980),
+    AppChartEntry(label: 'nov', value: 3412),
+  ],
+  valueFormat: (v) => formatPrice(v.round()),
+  highlightIndex: 2,
+  onSelected: (index) {},
+);
+```
+
+Cores por marca, sem mexer no `ColorScheme`:
+
+```dart
+ThemeData(extensions: [AppChartTheme(series: [brand, accent, scheme.tertiary])]);
+```
 
 ## `AppTextField`
 
